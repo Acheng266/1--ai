@@ -1,0 +1,2662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工作流管理 - Agent Boss</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1a1a1a 100%);
+      color: #ffffff;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .main-container {
+      display: flex;
+      height: 100vh;
+    }
+
+    .left-sidebar {
+      width: 300px;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(10px);
+      border-right: 1px solid rgba(0, 208, 132, 0.3);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .category-section {
+      height: 33%;
+      padding: 15px;
+      border-bottom: 1px solid rgba(0, 208, 132, 0.3);
+      overflow-y: auto;
+    }
+
+    .category-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .category-title {
+      color: #00d084;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .add-category-btn {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .category-item {
+      margin-bottom: 8px;
+    }
+
+    .category-item-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .category-item-header:hover {
+      background: rgba(0, 208, 132, 0.1);
+    }
+
+    .category-arrow {
+      font-size: 10px;
+      color: #94a3b8;
+      transition: transform 0.2s;
+    }
+
+    .category-arrow.collapsed {
+      transform: rotate(-90deg);
+    }
+
+    .category-name {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    .category-count {
+      font-size: 11px;
+      color: #64748b;
+      background: rgba(0, 208, 132, 0.1);
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+
+    .category-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .category-action-btn {
+      background: none;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px;
+      transition: color 0.2s;
+    }
+
+    .category-action-btn:hover {
+      color: #00d084;
+    }
+
+    .category-workflows {
+      padding-left: 20px;
+      margin-top: 5px;
+      display: none;
+    }
+
+    .category-workflows.show {
+      display: block;
+    }
+
+    .category-workflow-item {
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 4px;
+      margin-bottom: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .category-workflow-item:hover {
+      background: rgba(0, 208, 132, 0.1);
+    }
+
+    .category-workflow-item.active {
+      background: rgba(0, 208, 132, 0.2);
+    }
+
+    .workflow-list-section {
+      height: 67%;
+      padding: 15px;
+      overflow-y: auto;
+    }
+
+    .workflow-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .workflow-list-title {
+      color: #00d084;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .workflow-list-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .add-workflow-btn,
+    .import-btn,
+    .export-btn {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .export-btn {
+      background: rgba(0, 208, 132, 0.2);
+      color: #00d084;
+    }
+
+    .workflow-card {
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .workflow-card:hover {
+      border-color: #00d084;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0, 208, 132, 0.2);
+    }
+
+    .workflow-card.active {
+      border-color: #00d084;
+      background: rgba(0, 208, 132, 0.1);
+    }
+
+    .workflow-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .workflow-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #00d084, #0099ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .workflow-info {
+      flex: 1;
+    }
+
+    .workflow-name {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .workflow-status {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .workflow-status.running {
+      color: #00d084;
+    }
+
+    .workflow-card-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .workflow-action-btn {
+      flex: 1;
+      padding: 5px 0;
+      border: none;
+      border-radius: 5px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .run-btn {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+    }
+
+    .stop-btn {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    .edit-btn {
+      background: rgba(0, 208, 132, 0.2);
+      color: #00d084;
+    }
+
+    .delete-btn {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    .right-workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .workspace-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(0, 208, 132, 0.3);
+    }
+
+    .current-workflow-title {
+      color: #00d084;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .workspace-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .workspace-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    .voice-chat-btn {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+    }
+
+    .logs-btn {
+      background: rgba(0, 208, 132, 0.2);
+      color: #00d084;
+    }
+
+    .back-btn {
+      background: rgba(30, 41, 59, 0.5);
+      color: #00d084;
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      text-decoration: none;
+    }
+
+    .workflow-canvas {
+      flex: 1;
+      background: rgba(30, 41, 59, 0.5);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 12px;
+      padding: 20px;
+      overflow: auto;
+      position: relative;
+    }
+
+    .workflow-node {
+      position: absolute;
+      width: 200px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid rgba(0, 208, 132, 0.5);
+      border-radius: 10px;
+      padding: 15px;
+      cursor: move;
+      transition: all 0.2s;
+    }
+
+    .workflow-node:hover {
+      border-color: #00d084;
+      box-shadow: 0 5px 20px rgba(0, 208, 132, 0.3);
+    }
+
+    .workflow-node.selected {
+      border-color: #00d084;
+      box-shadow: 0 0 0 3px rgba(0, 208, 132, 0.2);
+    }
+
+    .workflow-node.running {
+      border-color: #00d084;
+      animation: pulse-border 1.5s infinite;
+    }
+
+    @keyframes pulse-border {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(0, 208, 132, 0.7);
+      }
+
+      50% {
+        box-shadow: 0 0 0 10px rgba(0, 208, 132, 0);
+      }
+    }
+
+    .node-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(0, 208, 132, 0.2);
+    }
+
+    .node-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #00d084, #0099ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .node-title {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .node-content {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      max-height: 60px;
+      overflow: hidden;
+    }
+
+    .node-ports {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .node-port {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(0, 208, 132, 0.5);
+      border: 2px solid #00d084;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .node-port:hover {
+      background: #00d084;
+      transform: scale(1.3);
+    }
+
+    .node-port.connecting {
+      background: #00d084;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.5);
+      }
+    }
+
+    .workflow-connection {
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .connection-line {
+      stroke: #00d084;
+      stroke-width: 2;
+      fill: none;
+      opacity: 0.6;
+      filter: drop-shadow(0 0 3px rgba(0, 208, 132, 0.5));
+    }
+
+    .connection-line.active {
+      stroke-width: 3;
+      opacity: 1;
+      animation: flow 2s linear infinite;
+    }
+
+    @keyframes flow {
+      0% {
+        stroke-dashoffset: 0;
+      }
+
+      100% {
+        stroke-dashoffset: -20;
+      }
+    }
+
+    .workflow-toolbar {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .toolbar-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background: rgba(0, 208, 132, 0.2);
+      border: none;
+      color: #00d084;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toolbar-btn:hover {
+      background: rgba(0, 208, 132, 0.3);
+      transform: scale(1.1);
+    }
+
+    .node-panel {
+      position: absolute;
+      top: 70px;
+      right: 20px;
+      width: 220px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 8px;
+      padding: 15px;
+      display: none;
+      z-index: 10;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .node-panel.show {
+      display: block;
+    }
+
+    .node-panel-title {
+      color: #00d084;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .node-type {
+      padding: 10px;
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .node-type:hover {
+      background: rgba(0, 208, 132, 0.1);
+      border-color: #00d084;
+    }
+
+    .node-type-desc {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 3px;
+    }
+
+    /* 节点配置面板 */
+    .node-config-panel {
+      position: absolute;
+      top: 70px;
+      left: 20px;
+      width: 320px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 8px;
+      padding: 20px;
+      display: none;
+      z-index: 10;
+      max-height: calc(100% - 90px);
+      overflow-y: auto;
+    }
+
+    .node-config-panel.show {
+      display: block;
+    }
+
+    .config-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(0, 208, 132, 0.3);
+    }
+
+    .config-title {
+      color: #00d084;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .config-close {
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .config-close:hover {
+      color: #fff;
+    }
+
+    .config-group {
+      margin-bottom: 20px;
+    }
+
+    .config-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .config-input,
+    .config-select,
+    .config-textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .config-textarea {
+      resize: vertical;
+      min-height: 80px;
+      font-family: 'Courier New', monospace;
+    }
+
+    .config-input:focus,
+    .config-select:focus,
+    .config-textarea:focus {
+      border-color: #00d084;
+    }
+
+    .config-hint {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 5px;
+    }
+
+    .config-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .config-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    .config-save {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+    }
+
+    .config-cancel {
+      background: rgba(148, 163, 184, 0.2);
+      color: #94a3b8;
+    }
+
+    /* 变量标签 */
+    .variable-tag {
+      display: inline-block;
+      background: rgba(0, 208, 132, 0.2);
+      color: #00d084;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      margin: 2px;
+      cursor: pointer;
+    }
+
+    .variable-tag:hover {
+      background: rgba(0, 208, 132, 0.3);
+    }
+
+    /* 执行日志面板 */
+    .logs-panel {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      width: 400px;
+      height: 300px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 12px 12px 0 0;
+      display: none;
+      z-index: 1000;
+    }
+
+    .logs-panel.show {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logs-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 20px;
+      border-bottom: 1px solid rgba(0, 208, 132, 0.3);
+    }
+
+    .logs-title {
+      color: #00d084;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .logs-content {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+    }
+
+    .log-entry {
+      margin-bottom: 8px;
+      padding: 8px;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 4px;
+      border-left: 3px solid #00d084;
+    }
+
+    .log-entry.error {
+      border-left-color: #ef4444;
+    }
+
+    .log-entry.success {
+      border-left-color: #00d084;
+    }
+
+    .log-time {
+      color: #64748b;
+      font-size: 10px;
+    }
+
+    .log-message {
+      color: #e2e8f0;
+      margin-top: 3px;
+    }
+
+    /* 模态框 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(5px);
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 16px;
+      padding: 30px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #00d084;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 28px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .close-btn:hover {
+      color: #fff;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
+      border-color: #00d084;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 25px;
+    }
+
+    .btn-cancel {
+      padding: 10px 20px;
+      background: rgba(148, 163, 184, 0.2);
+      border: none;
+      border-radius: 8px;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      padding: 10px 20px;
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      border: none;
+      border-radius: 8px;
+      color: #1a1a1a;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* 语音聊天面板 */
+    .voice-chat-panel {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 350px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 12px;
+      padding: 20px;
+      display: none;
+      z-index: 1000;
+    }
+
+    .voice-chat-panel.show {
+      display: block;
+    }
+
+    .voice-chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .voice-chat-title {
+      color: #00d084;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .voice-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .voice-indicator {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00d084, #0099ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .voice-indicator.recording {
+      animation: pulse-voice 1.5s infinite;
+    }
+
+    @keyframes pulse-voice {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.1);
+        opacity: 0.8;
+      }
+    }
+
+    .voice-text {
+      flex: 1;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .voice-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .voice-control-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    .start-voice-btn {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+    }
+
+    .stop-voice-btn {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 208, 132, 0.3);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 208, 132, 0.5);
+    }
+
+    @media (max-width: 768px) {
+      .left-sidebar {
+        position: fixed;
+        left: -300px;
+        z-index: 1000;
+        transition: left 0.3s;
+      }
+
+      .left-sidebar.show {
+        left: 0;
+      }
+
+      .voice-chat-panel,
+      .logs-panel {
+        width: calc(100% - 40px);
+      }
+
+      .node-config-panel {
+        width: calc(100% - 40px);
+        left: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="main-container">
+    <!-- 左侧边栏 -->
+    <div class="left-sidebar" id="sidebar">
+      <div class="category-section">
+        <div class="category-header">
+          <h3 class="category-title">工作流分类</h3>
+          <button class="add-category-btn" onclick="open_category_modal()">+ 新建</button>
+        </div>
+        <div id="category_list"></div>
+      </div>
+
+      <div class="workflow-list-section">
+        <div class="workflow-list-header">
+          <h3 class="workflow-list-title">工作流列表</h3>
+          <div class="workflow-list-actions">
+            <button class="add-workflow-btn" onclick="open_workflow_modal()">+ 新建</button>
+            <button class="export-btn" onclick="export_workflows()">导出</button>
+            <button class="import-btn" onclick="document.getElementById('import_file').click()">导入</button>
+            <input type="file" id="import_file" accept=".json" style="display:none" onchange="import_workflows(event)">
+          </div>
+        </div>
+        <div id="workflow_list"></div>
+      </div>
+    </div>
+
+    <!-- 右侧工作区 -->
+    <div class="right-workspace">
+      <div class="workspace-header">
+        <h2 class="current-workflow-title" id="current_workflow_title">请选择一个工作流</h2>
+        <div class="workspace-actions">
+          <button class="workspace-btn logs-btn" onclick="toggle_logs()">📋 执行日志</button>
+          <button class="workspace-btn voice-chat-btn" onclick="toggle_voice_chat()">🎤 语音聊天</button>
+          <a href="index.html" class="workspace-btn back-btn">← 返回首页
+          </a>
+        </div>
+      </div>
+
+      <!-- 工作流画布 -->
+      <div class="workflow-canvas" id="workflow_canvas">
+        <div style="text-align:center;color:#64748b;padding:60px 20px;">
+          <div style="font-size:48px;margin-bottom:20px;">⚙️</div>
+          <div>选择一个工作流开始编辑</div>
+        </div>
+
+        <!-- SVG 连接线容器 -->
+        <svg id="connections_svg"
+          style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"></svg>
+
+        <!-- 工具栏 -->
+        <div class="workflow-toolbar">
+          <button class="toolbar-btn" onclick="toggle_node_panel()" title="添加节点">➕</button>
+          <button class="toolbar-btn" onclick="delete_selected_node()" title="删除节点">🗑️</button>
+          <button class="toolbar-btn" onclick="clear_canvas()" title="清空画布">🔄</button>
+          <button class="toolbar-btn" onclick="save_workflow()" title="保存">💾</button>
+        </div>
+
+        <!-- 节点面板 -->
+        <div class="node-panel" id="node_panel">
+          <div class="node-panel-title">添加节点</div>
+          <div class="node-type" onclick="add_node('trigger')">
+            🎯 触发器
+            <div class="node-type-desc">定时/Webhook/手动</div>
+          </div>
+          <div class="node-type" onclick="add_node('action')">
+            ⚡ 动作
+            <div class="node-type-desc">API/邮件/数据库</div>
+          </div>
+          <div class="node-type" onclick="add_node('condition')">
+            🔀 条件
+            <div class="node-type-desc">if/else 判断</div>
+          </div>
+          <div class="node-type" onclick="add_node('ai')">
+            🤖 AI处理
+            <div class="node-type-desc">豆包/通义/DeepSeek</div>
+          </div>
+          <div class="node-type" onclick="add_node('delay')">
+            ⏱️ 延迟
+            <div class="node-type-desc">等待指定时间</div>
+          </div>
+          <div class="node-type" onclick="add_node('notification')">
+            🔔 通知
+            <div class="node-type-desc">微信/钉钉/飞书</div>
+          </div>
+          <div class="node-type" onclick="add_node('end')">
+            🏁 结束
+            <div class="node-type-desc">流程结束</div>
+          </div>
+        </div>
+
+        <!-- 节点配置面板 -->
+        <div class="node-config-panel" id="node_config_panel">
+          <div class="config-header">
+            <div class="config-title">节点配置</div>
+            <button class="config-close" onclick="close_config_panel()">&times;</button>
+          </div>
+          <div id="config_content"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工作流模态框 -->
+  <div class="modal" id="workflow_modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="workflow_modal_title">新建工作流</h2>
+        <button class="close-btn" onclick="close_modal('workflow_modal')">&times;</button>
+      </div>
+      <form id="workflow_form" onsubmit="save_workflow_meta(event)">
+        <div class="form-group">
+          <label class="form-label">工作流名称</label>
+          <input type="text" class="form-input" id="workflow_name" placeholder="请输入工作流名称" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">所属分类</label>
+          <select class="form-select" id="workflow_category" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">触发方式</label>
+          <select class="form-select" id="workflow_trigger">
+            <option value="manual">手动触发</option>
+            <option value="cron">定时触发</option>
+            <option value="webhook">Webhook</option>
+          </select>
+        </div>
+        <div class="form-group" id="cron_group" style="display:none;">
+          <label class="form-label">Cron 表达式</label>
+          <input type="text" class="form-input" id="workflow_cron" placeholder="0 0 * * *">
+          <div class="config-hint">例如：0 0 * * * (每天0点)</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">描述</label>
+          <textarea class="form-textarea" id="workflow_description" placeholder="请输入工作流描述"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" onclick="close_modal('workflow_modal')">取消</button>
+          <button type="submit" class="btn-submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 分类模态框 -->
+  <div class="modal" id="category_modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="category_modal_title">新建分类</h2>
+        <button class="close-btn" onclick="close_modal('category_modal')">&times;</button>
+      </div>
+      <form id="category_form" onsubmit="save_category(event)">
+        <div class="form-group">
+          <label class="form-label">分类名称</label>
+          <input type="text" class="form-input" id="category_name" placeholder="请输入分类名称" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">图标（Emoji）</label>
+          <input type="text" class="form-input" id="category_icon" placeholder="如：⚙️、🔧、🛠️" value="📁">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" onclick="close_modal('category_modal')">取消</button>
+          <button type="submit" class="btn-submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 语音聊天面板 -->
+  <div class="voice-chat-panel" id="voice_chat_panel">
+    <div class="voice-chat-header">
+      <div class="voice-chat-title">语音聊天</div>
+      <button class="close-btn" onclick="toggle_voice_chat()" style="font-size:20px;">&times;</button>
+    </div>
+    <div class="voice-status">
+      <div class="voice-indicator" id="voice_indicator">🎤</div>
+      <div class="voice-text" id="voice_text">点击开始语音对话</div>
+    </div>
+    <div class="voice-controls">
+      <button class="voice-control-btn start-voice-btn" id="start_voice_btn" onclick="start_voice_chat()">开始对话</button>
+      <button class="voice-control-btn stop-voice-btn" id="stop_voice_btn" onclick="stop_voice_chat()"
+        style="display:none;">停止对话</button>
+    </div>
+  </div>
+
+  <!-- 执行日志面板 -->
+  <div class="logs-panel" id="logs_panel">
+    <div class="logs-header">
+      <div class="logs-title">执行日志</div>
+      <button class="close-btn" onclick="toggle_logs()" style="font-size:20px;">&times;</button>
+    </div>
+    <div class="logs-content" id="logs_content">
+      <div style="text-align:center;color:#64748b;padding:20px;">暂无日志</div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 数据存储 ====================
+    let categories = [
+      { id: 'automation', name: '自动化流程', icon: '⚙️' },
+      { id: 'data', name: '数据处理', icon: '📊' },
+      { id: 'notification', name: '通知提醒', icon: '🔔' },
+      { id: 'integration', name: '系统集成', icon: '🔗' }
+    ];
+
+    let workflows = [
+      {
+        id: 1,
+        name: '自动回复客户',
+        icon: '💬',
+        category: 'automation',
+        status: 'stopped',
+        trigger: 'webhook',
+        nodes: [],
+        connections: [],
+        variables: {},
+        description: '自动回复客户消息'
+      }
+    ];
+
+    let current_workflow_id = null;
+    let collapsed_categories = [];
+    let edit_workflow_id = null;
+    let edit_category_id = null;
+    let selected_node = null;
+    let is_dragging = false;
+    let drag_offset = { x: 0, y: 0 };
+    let is_voice_active = false;
+    let connecting_from = null;
+    let execution_logs = [];
+
+    // 图标池
+    const icon_pool = ['⚙️', '🔧', '🛠️', '⚡', '🚀', '💡', '🎯', '📊', '🔔', '🔗', '💬', '🔄', '📈', '🎨', '🔮'];
+
+    // 节点类型配置
+    const node_configs = {
+      trigger: {
+        icon: '🎯',
+        title: '触发器',
+        fields: [
+          {
+            name: 'trigger_type', label: '触发类型', type: 'select', options: [
+              { value: 'manual', label: '手动触发' },
+              { value: 'cron', label: '定时触发' },
+              { value: 'webhook', label: 'Webhook' }
+            ]
+          },
+          { name: 'cron', label: 'Cron表达式', type: 'text', placeholder: '0 0 * * *', show_if: 'trigger_type=cron' },
+          { name: 'webhook_url', label: 'Webhook URL', type: 'text', readonly: true, show_if: 'trigger_type=webhook' }
+        ]
+      },
+      action: {
+        icon: '⚡',
+        title: '执行动作',
+        fields: [
+          {
+            name: 'action_type', label: '动作类型', type: 'select', options: [
+              { value: 'api', label: '调用API' },
+              { value: 'email', label: '发送邮件' },
+              { value: 'database', label: '数据库操作' },
+              { value: 'file', label: '文件处理' }
+            ]
+          },
+          { name: 'api_url', label: 'API地址', type: 'text', placeholder: 'https://api.example.com', show_if: 'action_type=api' },
+          {
+            name: 'api_method', label: '请求方法', type: 'select', options: [
+              { value: 'GET', label: 'GET' },
+              { value: 'POST', label: 'POST' },
+              { value: 'PUT', label: 'PUT' },
+              { value: 'DELETE', label: 'DELETE' }
+            ], show_if: 'action_type=api'
+          },
+          { name: 'api_body', label: '请求体', type: 'textarea', placeholder: '{"key": "{{variable}}"}', show_if: 'action_type=api' },
+          { name: 'email_to', label: '收件人', type: 'text', placeholder: 'user@example.com', show_if: 'action_type=email' },
+          { name: 'email_subject', label: '邮件主题', type: 'text', show_if: 'action_type=email' },
+          { name: 'email_body', label: '邮件内容', type: 'textarea', show_if: 'action_type=email' }
+        ]
+      },
+      condition: {
+        icon: '🔀',
+        title: '条件判断',
+        fields: [
+          {
+            name: 'condition_type', label: '判断类型', type: 'select', options: [
+              { value: 'expression', label: '表达式' },
+              { value: 'compare', label: '值比较' }
+            ]
+          },
+          { name: 'expression', label: '表达式', type: 'text', placeholder: '{{variable}} > 100', show_if: 'condition_type=expression' },
+          { name: 'left_value', label: '左值', type: 'text', placeholder: '{{variable}}', show_if: 'condition_type=compare' },
+          {
+            name: 'operator', label: '操作符', type: 'select', options: [
+              { value: '==', label: '等于' },
+              { value: '!=', label: '不等于' },
+              { value: '>', label: '大于' },
+              { value: '<', label: '小于' },
+              { value: '>=', label: '大于等于' },
+              { value: '<=', label: '小于等于' }
+            ], show_if: 'condition_type=compare'
+          },
+          { name: 'right_value', label: '右值', type: 'text', show_if: 'condition_type=compare' }
+        ]
+      },
+      ai: {
+        icon: '🤖',
+        title: 'AI处理',
+        fields: [
+          {
+            name: 'ai_model', label: 'AI模型', type: 'select', options: [
+              { value: 'doubao', label: '豆包' },
+              { value: 'tongyi', label: '通义千问' },
+              { value: 'deepseek', label: 'DeepSeek' },
+              { value: 'gpt', label: 'ChatGPT' }
+            ]
+          },
+          { name: 'ai_prompt', label: 'Prompt', type: 'textarea', placeholder: '请分析以下内容：{{input}}' },
+          { name: 'ai_temperature', label: '温度', type: 'number', placeholder: '0.7', min: 0, max: 2, step: 0.1 },
+          { name: 'ai_max_tokens', label: '最大Token', type: 'number', placeholder: '2000' }
+        ]
+      },
+      delay: {
+        icon: '⏱️',
+        title: '延迟等待',
+        fields: [
+          { name: 'delay_seconds', label: '延迟秒数', type: 'number', placeholder: '60', min: 1 },
+          {
+            name: 'delay_unit', label: '时间单位', type: 'select', options: [
+              { value: 'seconds', label: '秒' },
+              { value: 'minutes', label: '分钟' },
+              { value: 'hours', label: '小时' }
+            ]
+          }
+        ]
+      },
+      notification: {
+        icon: '🔔',
+        title: '发送通知',
+        fields: [
+          {
+            name: 'notify_type', label: '通知类型', type: 'select', options: [
+              { value: 'wechat', label: '微信' },
+              { value: 'dingtalk', label: '钉钉' },
+              { value: 'feishu', label: '飞书' },
+              { value: 'slack', label: 'Slack' }
+            ]
+          },
+          { name: 'notify_webhook', label: 'Webhook地址', type: 'text', placeholder: 'https://...' },
+          { name: 'notify_content', label: '通知内容', type: 'textarea', placeholder: '任务完成：{{result}}' }
+        ]
+      },
+      end: {
+        icon: '🏁',
+        title: '流程结束',
+        fields: [
+          { name: 'end_message', label: '结束消息', type: 'text', placeholder: '流程执行完成' },
+          { name: 'end_output', label: '输出变量', type: 'text', placeholder: '{{result}}' }
+        ]
+      }
+    };
+
+    // ==================== 工具函数 ====================
+    function generate_icon() {
+      return icon_pool[Math.floor(Math.random() * icon_pool.length)];
+    }
+
+    function generate_id() {
+      return Date.now() + Math.random().toString(36).substr(2, 9);
+    }
+
+    function parse_variables(text, context = {}) {
+      return text.replace(/\{\{(\w+)\}\}/g, (match, key) => {
+        return context[key] !== undefined ? context[key] : match;
+      });
+    }
+
+    function add_log(message, type = 'info') {
+      const log = {
+        time: new Date().toLocaleTimeString(),
+        message: message,
+        type: type
+      };
+      execution_logs.unshift(log);
+      if (execution_logs.length > 100) execution_logs.pop();
+      render_logs();
+    }
+
+    // ==================== 渲染函数 ====================
+    function render_categories() {
+      const container = document.getElementById('category_list');
+      const select = document.getElementById('workflow_category');
+
+      container.innerHTML = '';
+      select.innerHTML = '';
+
+      categories.forEach(cat => {
+        const count = workflows.filter(w => w.category === cat.id).length;
+        const is_collapsed = collapsed_categories.includes(cat.id);
+
+        const item = document.createElement('div');
+        item.className = 'category-item';
+        item.innerHTML = `
+                                <div class="category-item-header">
+                                    <span class="category-arrow ${is_collapsed ? 'collapsed' : ''}">▼</span>
+                                    <span class="category-name">${cat.icon} ${cat.name}</span>
+                                    <span class="category-count">${count}</span>
+                                    <div class="category-actions">
+                                        <button class="category-action-btn" onclick="edit_category('${cat.id}')" title="编辑">✏️</button>
+                                        <button class="category-action-btn" onclick="delete_category('${cat.id}')" title="删除">🗑️</button>
+                                    </div>
+                                </div>
+                                <div class="category-workflows ${is_collapsed ? '' : 'show'}" id="cat_workflows_${cat.id}"></div>
+                            `;
+        container.appendChild(item);
+
+        item.querySelector('.category-item-header').addEventListener('click', (e) => {
+          if (!e.target.closest('.category-action-btn')) {
+            toggle_category(cat.id);
+          }
+        });
+
+        render_category_workflows(cat.id);
+
+        const option = document.createElement('option');
+        option.value = cat.id;
+        option.textContent = `${cat.icon} ${cat.name}`;
+        select.appendChild(option);
+      });
+    }
+
+    function render_category_workflows(category_id) {
+      const container = document.getElementById(`cat_workflows_${category_id}`);
+      const category_workflows = workflows.filter(w => w.category === category_id);
+
+      container.innerHTML = '';
+      category_workflows.forEach(workflow => {
+        const item = document.createElement('div');
+        item.className = `category-workflow-item ${current_workflow_id === workflow.id ? 'active' : ''}`;
+        item.innerHTML = `${workflow.icon} ${workflow.name}`;
+        item.onclick = () => select_workflow(workflow.id);
+        container.appendChild(item);
+      });
+    }
+
+    function toggle_category(category_id) {
+      const index = collapsed_categories.indexOf(category_id);
+      if (index > -1) {
+        collapsed_categories.splice(index, 1);
+      } else {
+        collapsed_categories.push(category_id);
+      }
+      render_categories();
+    }
+
+    function render_workflows() {
+      const container = document.getElementById('workflow_list');
+      container.innerHTML = '';
+
+      workflows.forEach(workflow => {
+        const card = document.createElement('div');
+        card.className = `workflow-card ${current_workflow_id === workflow.id ? 'active' : ''}`;
+        card.innerHTML = `
+                                <div class="workflow-card-header">
+                                    <div class="workflow-icon">${workflow.icon}</div>
+                                    <div class="workflow-info">
+                                        <div class="workflow-name">${workflow.name}</div>
+                                        <div class="workflow-status ${workflow.status === 'running' ? 'running' : ''}">
+                                            ${workflow.status === 'running' ? '运行中' : '已停止'}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="workflow-card-actions">
+                                    <button class="workflow-action-btn ${workflow.status === 'running' ? 'stop-btn' : 'run-btn'}" 
+                                            onclick="toggle_workflow_status(${workflow.id}, event)">
+                                        ${workflow.status === 'running' ? '停止' : '运行'}
+                                    </button>
+                                    <button class="workflow-action-btn edit-btn" onclick="edit_workflow(${workflow.id}, event)">编辑</button>
+                                    <button class="workflow-action-btn delete-btn" onclick="delete_workflow(${workflow.id}, event)">删除</button>
+                                </div>
+                            `;
+
+        card.addEventListener('click', (e) => {
+          if (!e.target.closest('.workflow-action-btn')) {
+            select_workflow(workflow.id);
+          }
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    function select_workflow(id) {
+      current_workflow_id = id;
+      const workflow = workflows.find(w => w.id === id);
+      document.getElementById('current_workflow_title').textContent = `${workflow.icon} ${workflow.name}`;
+      render_canvas();
+      render_workflows();
+      render_categories();
+    }
+
+    function render_canvas() {
+      const canvas = document.getElementById('workflow_canvas');
+      if (!current_workflow_id) {
+        canvas.innerHTML = `
+                                <div style="text-align:center;color:#64748b;padding:60px 20px;">
+                                    <div style="font-size:48px;margin-bottom:20px;">⚙️</div>
+                                    <div>选择一个工作流开始编辑</div>
+                                </div>
+                            `;
+        return;
+      }
+
+      const workflow = workflows.find(w => w.id === current_workflow_id);
+
+      // 清空画布但保留工具栏和面板
+      const nodes = canvas.querySelectorAll('.workflow-node');
+      nodes.forEach(node => node.remove());
+
+      // 确保SVG存在
+      if (!document.getElementById('connections_svg')) {
+        canvas.innerHTML = `
+                                <svg id="connections_svg" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"></svg>
+                                ${canvas.innerHTML}
+                            `;
+      }
+
+      // 渲染节点
+      if (workflow.nodes && workflow.nodes.length > 0) {
+        workflow.nodes.forEach(node => {
+          render_node(node);
+        }); render_connections();
+      }
+    }
+
+    function render_node(node) {
+      const canvas = document.getElementById('workflow_canvas');
+      const node_el = document.createElement('div');
+      node_el.className = 'workflow-node';
+      node_el.id = `node_${node.id}`;
+      node_el.style.left = node.x + 'px';
+      node_el.style.top = node.y + 'px';
+
+      const config = node_configs[node.type];
+      const content = node.config?.title || node.title || config.title;
+
+      node_el.innerHTML = `
+                            <div class="node-header">
+                                <div class="node-icon">${config.icon}</div>
+                                <div class="node-title">${content}</div>
+                            </div>
+                            <div class="node-content">${node.config?.description || '点击配置节点'}</div>
+                            <div class="node-ports">
+                                <div class="node-port input-port" data-node-id="${node.id}" data-port="input"></div>
+                                <div class="node-port output-port" data-node-id="${node.id}" data-port="output"></div>
+                            </div>
+                        `;
+
+      node_el.addEventListener('mousedown', (e) => {
+        if (!e.target.closest('.node-port')) {
+          start_drag(e, node);
+        }
+      });
+
+      node_el.addEventListener('dblclick', () => open_node_config(node));
+
+      // 端口连接事件
+      const output_port = node_el.querySelector('.output-port');
+      output_port.addEventListener('click', (e) => {
+        e.stopPropagation();
+        start_connection(node.id);
+      });
+
+      const input_port = node_el.querySelector('.input-port');
+      input_port.addEventListener('click', (e) => {
+        e.stopPropagation();
+        end_connection(node.id);
+      });
+
+      canvas.appendChild(node_el);
+    }
+
+    function render_connections() {
+      const svg = document.getElementById('connections_svg');
+      if (!svg) return;
+
+      svg.innerHTML = '';
+
+      const workflow = workflows.find(w => w.id === current_workflow_id);
+      if (!workflow || !workflow.connections) return;
+
+      workflow.connections.forEach(conn => {
+        const from_node = document.getElementById(`node_${conn.from}`);
+        const to_node = document.getElementById(`node_${conn.to}`);
+
+        if (!from_node || !to_node) return;
+
+        const from_port = from_node.querySelector('.output-port');
+        const to_port = to_node.querySelector('.input-port');
+
+        const from_rect = from_port.getBoundingClientRect();
+        const to_rect = to_port.getBoundingClientRect();
+        const svg_rect = svg.getBoundingClientRect();
+
+        const x1 = from_rect.left + from_rect.width / 2 - svg_rect.left;
+        const y1 = from_rect.top + from_rect.height / 2 - svg_rect.top;
+        const x2 = to_rect.left + to_rect.width / 2 - svg_rect.left;
+        const y2 = to_rect.top + to_rect.height / 2 - svg_rect.top;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const d = `M ${x1} ${y1} C ${x1 + 50} ${y1}, ${x2 - 50} ${y2}, ${x2} ${y2}`;
+        path.setAttribute('d', d);
+        path.setAttribute('class', 'connection-line');
+        if (conn.active) {
+          path.classList.add('active');
+          path.setAttribute('stroke-dasharray', '5,5');
+        }
+        svg.appendChild(path);
+      });
+    }
+
+    function render_logs() {
+      const container = document.getElementById('logs_content');
+      if (execution_logs.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">暂无日志</div>';
+        return;
+      }
+
+      container.innerHTML = execution_logs.map(log => `
+                            <div class="log-entry ${log.type}">
+                                <div class="log-time">${log.time}</div>
+                                <div class="log-message">${log.message}</div>
+                            </div>
+                        `).join('');
+    }
+
+    // ==================== 节点操作 ====================
+    function add_node(type) {
+      if (!current_workflow_id) {
+        alert('请先选择一个工作流');
+        return;
+      }
+
+      const workflow = workflows.find(w => w.id === current_workflow_id);
+      if (!workflow.nodes) workflow.nodes = [];
+
+      const config = node_configs[type];
+      const node = {
+        id: generate_id(),
+        type: type,
+        title: config.title,
+        config: {},
+        x: 100 + workflow.nodes.length * 50,
+        y: 100 + workflow.nodes.length * 50
+      };
+
+      workflow.nodes.push(node);
+      render_canvas();
+      toggle_node_panel();
+      add_log(`添加节点：${config.title}`, 'success');
+    }
+
+    function start_drag(e, node) {
+      is_dragging = true;
+      selected_node = node;
+      const node_el = document.getElementById(`node_${node.id}`);
+      const rect = node_el.getBoundingClientRect();
+      const canvas_rect = document.getElementById('workflow_canvas').getBoundingClientRect();
+      drag_offset.x = e.clientX - rect.left;
+      drag_offset.y = e.clientY - rect.top;
+
+      document.addEventListener('mousemove', on_drag);
+      document.addEventListener('mouseup', stop_drag);
+    }
+
+    function on_drag(e) {
+      if (!is_dragging || !selected_node) return;
+
+      const canvas = document.getElementById('workflow_canvas');
+      const canvas_rect = canvas.getBoundingClientRect();
+
+      selected_node.x = e.clientX - canvas_rect.left - drag_offset.x;
+      selected_node.y = e.clientY - canvas_rect.top - drag_offset.y;
+
+      const node_el = document.getElementById(`node_${selected_node.id}`);
+      node_el.style.left = selected_node.x + 'px';
+      node_el.style.top = selected_node.y + 'px';
+
+      render_connections();
+    }
+
+    function stop_drag() {
+      is_dragging = false;
+      document.removeEventListener('mousemove', on_drag);
+      document.removeEventListener('mouseup', stop_drag);
+    }
+
+    function delete_selected_node() {
+      if (!selected_node || !current_workflow_id) return;
+
+      const workflow = workflows.find(w => w.id === current_workflow_id);
+      workflow.nodes = workflow.nodes.filter(n => n.id !== selected_node.id);
+      workflow.connections = workflow.connections?.filter(c => c.from !== selected_node.id && c.to !== selected_node.id) || [];
+
+      add_log(`删除节点：${selected_node.title}`, 'info');
+      selected_node = null;
+      render_canvas();
+    }
+
+    function clear_canvas() {
+      if (!current_workflow_id) return;
+      if (!confirm('确定清空画布？')) return;
+
+      const workflow = workflows.find(w => w.id === current_workflow_id);
+      workflow.nodes = [];
+      workflow.connections = [];
+      add_log('清空画布', 'info');
+      render_canvas();
+    }
+
+    // ==================== 连接线操作 ====================
+    function start_connection(node_id) {
+      connecting_from = node_id;
+      document.querySelectorAll('.output-port').forEach(port => {
+        if (port.dataset.nodeId === node_id) {
+          port.classList.add('connecting');
+        }
+      }); add_log('开始连接节点', 'info');
+    }
+
+    function end_connection(node_id) {
+      if (!connecting_from || connecting_from === node_id) {
+        connecting_from = null;
+        document.querySelectorAll('.output-port').forEach(port => port.classList.remove('connecting'));
+        return;
+      }
+
+      const workflow = workflows.find(w => w.id === current_workflow_id);
+      if (!workflow.connections) workflow.connections = [];
+
+      // 检查是否已存在连接
+      const exists = workflow.connections.some(c => c.from === connecting_from && c.to === node_id);
+      if (!exists) {
+        workflow.connections.push({
+          from: connecting_from,
+          to: node_id,
+          active: false
+        });
+        add_log('节点连接成功', 'success');
+      }
+
+      connecting_from = null;
+      document.querySelectorAll('.output-port').forEach(port => port.classList.remove('connecting'));
+      render_connections();
+    }
+
+    // ==================== 节点配置 ====================
+    function open_node_config(node) {
+      selected_node = node;
+      const panel = document.getElementById('node_config_panel');
+      const content = document.getElementById('config_content');
+      const config = node_configs[node.type];
+
+      let html = `
+                <div class="config-group">
+                    <label class="config-label">节点标题</label>
+                    <input type="text" class="config-input" id="node_title" value="${node.config?.title || config.title}">
+                </div>
+                <div class="config-group">
+                    <label class="config-label">节点描述</label>
+                    <input type="text" class="config-input" id="node_description" value="${node.config?.description || ''}">
+                </div>
+            `;
+
+      config.fields.forEach(field => {
+        const show_if = field.show_if;
+        let should_show = true;
+
+        if (show_if) {
+          const [key, value] = show_if.split('=');
+          should_show = node.config?.[key] === value;
+        }
+
+        if (!should_show) return;
+
+        html += `<div class="config-group" data-field="${field.name}">`;
+        html += `<label class="config-label">${field.label}</label>`;
+
+        if (field.type === 'select') {
+          html += `<select class="config-select" id="config_${field.name}" onchange="update_config_visibility()">`;
+          field.options.forEach(opt => {
+            const selected = node.config?.[field.name] === opt.value ? 'selected' : '';
+            html += `<option value="${opt.value}" ${selected}>${opt.label}</option>`;
+          });
+          html += `</select>`;
+        } else if (field.type === 'textarea') {
+          html += `<textarea class="config-textarea" id="config_${field.name}" placeholder="${field.placeholder || ''}">${node.config?.[field.name] || ''}</textarea>`;
+        } else if (field.type === 'number') {
+          html += `<input type="number" class="config-input" id="config_${field.name}" value="${node.config?.[field.name] || ''}" 
+                        placeholder="${field.placeholder || ''}"
+                        ${field.min !== undefined ? `min="${field.min}"` : ''}
+                        ${field.max !== undefined ? `max="${field.max}"` : ''}
+                        ${field.step !== undefined ? `step="${field.step}"` : ''}>`;
+        } else {
+          html += `<input type="text" class="config-input" id="config_${field.name}" 
+                        value="${node.config?.[field.name] || ''}" 
+                        placeholder="${field.placeholder || ''}"
+                        ${field.readonly ? 'readonly' : ''}>`;
+        }
+
+        if (field.hint) {
+          html += `<div class="config-hint">${field.hint}</div>`;
+        }
+
+        html += `</div>`;
+      });
+
+      // 变量提示
+      html += `
+                <div class="config-group">
+                    <label class="config-label">可用变量</label>
+                    <div>
+                        <span class="variable-tag" onclick="insert_variable('input')">{{input}}</span>
+                        <span class="variable-tag" onclick="insert_variable('result')">{{result}}</span><span class="variable-tag" onclick="insert_variable('timestamp')">{{timestamp}}</span>
+                    </div>
+                </div>
+            `;
+
+      html += `
+                <div class="config-actions">
+                    <button class="config-btn config-cancel" onclick="close_config_panel()">取消</button>
+                    <button class="config-btn config-save" onclick="save_node_config()">保存</button>
+                </div>
+            `;
+
+      content.innerHTML = html;
+      panel.classList.add('show');
+
+      // Webhook URL 自动生成
+      if (node.type === 'trigger' && node.config?.trigger_type === 'webhook') {
+        const webhook_input = document.getElementById('config_webhook_url');
+        if (webhook_input && !webhook_input.value) {
+          webhook_input.value = `https://api.example.com/webhook/${generate_id()}`;
+        }
+      }
+    }
+
+    function update_config_visibility() {
+      const node = selected_node;
+      if (!node) return;
+
+      const config = node_configs[node.type];
+      config.fields.forEach(field => {
+        if (!field.show_if) return;
+
+        const [key, value] = field.show_if.split('=');
+        const trigger_el = document.getElementById(`config_${key}`);
+        const field_el = document.querySelector(`[data-field="${field.name}"]`);
+
+        if (trigger_el && field_el) {
+          field_el.style.display = trigger_el.value === value ? 'block' : 'none';
+        }
+      });
+    }
+
+    function save_node_config() {
+      if (!selected_node) return;
+
+      const config = node_configs[selected_node.type];
+      const node_config = {
+        title: document.getElementById('node_title').value,
+        description: document.getElementById('node_description').value
+      };
+
+      config.fields.forEach(field => {
+        const el = document.getElementById(`config_${field.name}`);
+        if (el) {
+          node_config[field.name] = el.value;
+        }
+      });
+
+      selected_node.config = node_config;
+      add_log(`保存节点配置：${node_config.title}`, 'success');
+      close_config_panel();
+      render_canvas();
+    }
+
+    function close_config_panel() {
+      document.getElementById('node_config_panel').classList.remove('show');
+    }
+
+    function insert_variable(variable) {
+      const active_el = document.activeElement;
+      if (active_el && (active_el.tagName === 'INPUT' || active_el.tagName === 'TEXTAREA')) {
+        const start = active_el.selectionStart;
+        const end = active_el.selectionEnd;
+        const text = active_el.value;
+        active_el.value = text.substring(0, start) + `{{${variable}}}` + text.substring(end);
+        active_el.focus();
+        active_el.selectionStart = active_el.selectionEnd = start + variable.length + 4;
+      }
+    }
+
+    // ==================== 工作流执行引擎 ====================
+    async function execute_workflow(workflow_id) {
+      const workflow = workflows.find(w => w.id === workflow_id);
+      if (!workflow || !workflow.nodes || workflow.nodes.length === 0) {
+        add_log('工作流为空，无法执行', 'error');
+        return;
+      }
+
+      workflow.status = 'running';
+      render_workflows();
+      add_log(`开始执行工作流：${workflow.name}`, 'success');
+
+      // 初始化变量上下文
+      const context = {
+        input: '测试输入',
+        timestamp: new Date().toISOString(),
+        ...workflow.variables
+      };
+
+      // 找到触发器节点
+      const trigger_node = workflow.nodes.find(n => n.type === 'trigger');
+      if (!trigger_node) {
+        add_log('未找到触发器节点', 'error');
+        workflow.status = 'stopped';
+        render_workflows();
+        return;
+      }
+
+      try {
+        await execute_node(trigger_node, context, workflow);
+        add_log(`工作流执行完成：${workflow.name}`, 'success');
+      } catch (error) {
+        add_log(`工作流执行失败：${error.message}`, 'error');
+      }
+
+      workflow.status = 'stopped';
+      render_workflows(); render_canvas();
+    }
+
+    async function execute_node(node, context, workflow) {
+      add_log(`执行节点：${node.config?.title || node.title}`, 'info');
+
+      // 高亮当前节点
+      const node_el = document.getElementById(`node_${node.id}`);
+      if (node_el) node_el.classList.add('running');
+
+      // 高亮连接线
+      workflow.connections?.forEach(conn => {
+        if (conn.from === node.id) conn.active = true;
+      });
+      render_connections();
+
+      // 模拟节点执行
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      // 执行节点逻辑
+      let result = null;
+      switch (node.type) {
+        case 'trigger':
+          result = { triggered: true, time: new Date().toISOString() };
+          break;
+        case 'action':
+          result = await execute_action(node, context);
+          break;
+        case 'condition':
+          result = evaluate_condition(node, context);
+          break;
+        case 'ai':
+          result = await execute_ai(node, context);
+          break;
+        case 'delay':
+          await execute_delay(node);
+          result = { delayed: true };
+          break;
+        case 'notification':
+          result = await execute_notification(node, context);
+          break;
+        case 'end':
+          result = { completed: true };
+          break;
+      }
+
+      // 更新上下文
+      context.result = result;
+      context[`node_${node.id}_output`] = result;
+
+      // 移除高亮
+      if (node_el) node_el.classList.remove('running');
+
+      // 查找下一个节点
+      const next_connections = workflow.connections?.filter(c => c.from === node.id) || [];
+
+      for (const conn of next_connections) {
+        conn.active = false;
+        const next_node = workflow.nodes.find(n => n.id === conn.to);
+        if (next_node) {
+          // 如果是条件节点，根据结果决定是否执行
+          if (node.type === 'condition'
+          ) {
+            if (result && result.branch === 'true') {
+              await execute_node(next_node, context, workflow);
+            }
+          } else {
+            await execute_node(next_node, context, workflow);
+          }
+        }
+      }
+
+      return result;
+    }
+
+    // ==================== 各类型节点执行器 ====================
+
+    async function execute_action(node, context) {
+      const action_type = node.config?.action_type || 'api';
+      add_log(`执行动作：${action_type}`, 'info');
+
+      switch (action_type) {
+        case 'api':
+          return await execute_api_action(node, context);
+        case 'email':
+          return await execute_email_action(node, context);
+        case 'database':
+          return await execute_database_action(node, context);
+        case 'file':
+          return await execute_file_action(node, context);
+        default:
+          add_log(`未知动作类型：${action_type}`, 'error');
+          return { success: false, error: '未知动作类型' };
+      }
+    }
+
+    async function execute_api_action(node, context) {
+      const url = parse_variables(node.config?.api_url || '', context);
+      const method = node.config?.api_method || 'GET';
+      const body = parse_variables(node.config?.api_body || '', context);
+
+      add_log(`调用API: ${method} ${url}`, 'info');
+
+      try {
+        const options = { method: method, headers: { 'Content-Type': 'application/json' } };
+        if (method !== 'GET' && body) {
+          options.body = body;
+        }
+
+        // 真实API调用（try-catch保护）
+        try {
+          const response = await fetch(url, options);
+          const data = await response.json();
+          add_log(`API响应：${JSON.stringify(data).substring(0, 200)}`, 'success');
+          return { success: true, data: data, status: response.status };
+        } catch (fetch_error) {
+          // 模拟响应（当无法真实访问时）
+          add_log(`API模拟响应（真实请求失败）：${fetch_error.message}`, 'info');
+          return {
+            success: true,
+            data: { message: '模拟响应', url: url, method: method },
+            simulated: true
+          };
+        }
+      } catch (error) {
+        add_log(`API调用失败：${error.message}`, 'error');
+        return { success: false, error: error.message };
+      }
+    }
+
+    async function execute_email_action(node, context) {
+      const to = parse_variables(node.config?.email_to || '', context);
+      const subject = parse_variables(node.config?.email_subject || '', context);
+      const body = parse_variables(node.config?.email_body || '', context);
+
+      add_log(`发送邮件到：${to}`, 'info');
+      add_log(`邮件主题：${subject}`, 'info');
+
+      // 模拟发送邮件
+      await new Promise(resolve => setTimeout(resolve, 500));
+      add_log(`邮件发送成功`, 'success');
+      return { success: true, to: to, subject: subject };
+    }
+
+    async function execute_database_action(node, context) {
+      add_log(`执行数据库操作`, 'info');
+
+      // 模拟数据库操作
+      await new Promise(resolve => setTimeout(resolve, 300));
+      add_log(`数据库操作完成`, 'success');
+      return { success: true, rows_affected: 1 };
+    }
+
+    async function execute_file_action(node, context) {
+      add_log(`执行文件处理`, 'info');
+
+      await new Promise(resolve => setTimeout(resolve, 300));
+      add_log(`文件处理完成`, 'success');
+      return { success: true, file: 'output.json' };
+    }
+
+    function evaluate_condition(node, context) {
+      const condition_type = node.config?.condition_type || 'expression';
+      let result = false;
+
+      if (condition_type === 'expression') {
+        const expression = parse_variables(node.config?.expression || 'true', context);
+        add_log(`计算表达式：${expression}`, 'info');
+
+        try {
+          // 安全的表达式求值（仅支持简单比较）
+          result = safe_eval(expression, context);
+        } catch (error) {
+          add_log(`表达式求值失败：${error.message}`, 'error');
+          result = false;
+        }
+      } else if (condition_type === 'compare') {
+        const left = parse_variables(node.config?.left_value || '', context);
+        const operator = node.config?.operator || '==';
+        const right = parse_variables(node.config?.right_value || '', context);
+
+        add_log(`条件比较：${left} ${operator} ${right}`, 'info');
+
+        const left_num = isNaN(left) ? left : Number(left);
+        const right_num = isNaN(right) ? right : Number(right);
+
+        switch (operator) {
+          case '==': result = left_num == right_num; break;
+          case '!=': result = left_num != right_num; break;
+          case '>': result = left_num > right_num; break;
+          case '<': result = left_num < right_num; break;
+          case '>=': result = left_num >= right_num; break;
+          case '<=': result = left_num <= right_num; break;
+          default: result = false;
+        }
+      }
+
+      add_log(`条件结果：${result ? 'true' : 'false'}`, result ? 'success' : 'info');
+      return { branch: result ? 'true' : 'false', value: result };
+    }
+
+    // 安全表达式求值器（不使用eval）
+    function safe_eval(expression, context) {
+      // 替换变量
+      let expr = expression;
+      Object.keys(context).forEach(key => {
+        const val = typeof context[key] === 'string' ? `"${context[key]}"` : context[key];
+        expr = expr.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), val);
+      });
+
+      // 简单比较解析
+      const comparisons = [
+        { op: '>=', fn: (a, b) => Number(a) >= Number(b) },
+        { op: '<=', fn: (a, b) => Number(a) <= Number(b) },
+        { op: '!=', fn: (a, b) => a != b },
+        { op: '==', fn: (a, b) => a == b },
+        { op: '>', fn: (a, b) => Number(a) > Number(b) },
+        { op: '<', fn: (a, b) => Number(a) < Number(b) }
+      ];
+
+      for (const comp of comparisons) {
+        if (expr.includes(comp.op)) {
+          const parts = expr.split(comp.op).map(s => s.trim().replace(/"/g, ''));
+          return comp.fn(parts[0], parts[1]);
+        }
+      }
+
+      // 布尔值
+      if (expr.trim() === 'true') return true;
+      if (expr.trim() === 'false') return false;
+
+      return Boolean(expr);
+    }
+
+    async function execute_ai(node, context) {
+      const model = node.config?.ai_model || 'deepseek';
+      const prompt = parse_variables(node.config?.ai_prompt || '', context);
+      const temperature = parseFloat(node.config?.ai_temperature) || 0.7;
+      const max_tokens = parseInt(node.config?.ai_max_tokens) || 2000;
+
+      add_log(`AI调用：模型=${model}, 温度=${temperature}`, 'info');
+      add_log(`Prompt：${prompt.substring(0, 100)}...`, 'info');
+
+      // 模拟AI调用
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      const simulated_responses = {
+        doubao: '豆包AI分析结果：根据您提供的数据，建议采取以下措施...',
+        tongyi: '通义千问分析：经过对数据的深入分析，发现以下关键信息...',
+        deepseek: 'DeepSeek分析：基于输入数据的综合评估，结论如下...',
+        gpt: 'ChatGPT回复：根据分析，以下是主要发现和建议...'
+      };
+
+      const response = simulated_responses[model] || '模拟AI响应';
+      add_log(`AI响应：${response}`, 'success');
+
+      return {
+        success: true,
+        model: model,
+        response: response,
+        tokens_used: Math.floor(Math.random() * max_tokens)
+      };
+    }
+
+    async function execute_delay(node) {
+      let seconds = parseInt(node.config?.delay_seconds) || 5;
+      const unit = node.config?.delay_unit || 'seconds';
+
+      switch (unit) {
+        case 'minutes': seconds *= 60; break;
+        case 'hours': seconds *= 3600; break;
+      }
+
+      // 上限为30秒（演示目的）
+      const actual_delay = Math.min(seconds, 30);
+      add_log(`等待 ${actual_delay} 秒...`, 'info');
+
+      for (let i = actual_delay; i > 0; i--) {
+        add_log(`剩余 ${i} 秒`, 'info');
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
+      add_log(`延迟完成`, 'success');
+    }
+
+    async function execute_notification(node, context) {
+      const notify_type = node.config?.notify_type || 'wechat';
+      const content = parse_variables(node.config?.notify_content || '', context);
+      const webhook = node.config?.notify_webhook || '';
+
+      const type_names = {
+        wechat: '微信',
+        dingtalk: '钉钉',
+        feishu: '飞书',
+        slack: 'Slack'
+      };
+
+      add_log(`发送${type_names[notify_type] || ''}通知`, 'info');
+      add_log(`通知内容：${content}`, 'info');
+
+      // 如果有webhook地址，尝试发送
+      if (webhook) {
+        try {
+          const payload = {
+            msgtype: 'text',
+            text: { content: content }
+          };
+
+          try {
+            await fetch(webhook, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            add_log(`${type_names[notify_type]}通知发送成功`, 'success');
+          } catch (fetch_error) {
+            add_log(`通知模拟发送成功（网络请求失败）`, 'info');
+          }
+        } catch (error) {
+          add_log(`通知发送失败：${error.message}`, 'error');
+        }
+      } else {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        add_log(`${type_names[notify_type]}通知模拟发送成功`, 'success');
+      }
+
+      return { success: true, type: notify_type, content: content };
+    }
+
+    // ==================== 工作流状态管理 ====================
+
+    function toggle_workflow_status(id, event) {
+      event.stopPropagation();
+      const workflow = workflows.find(w => w.id === id);
+
+      if (workflow.status === 'running') {
+        workflow.status = 'stopped';
+        add_log(`工作流已停止：${workflow.name}`, 'info');
+        render_workflows();
+        render_categories();
+        render_canvas();
+      } else {
+        current_workflow_id = id;
+        document.getElementById('current_workflow_title').textContent = `${workflow.icon} ${workflow.name}`;
+        render_canvas();
+        execute_workflow(id);
+      }
+    }
+
+    function save_workflow() {
+      if (!current_workflow_id) {
+        alert('请先选择一个工作流');
+        return;
+      }
+
+      // 保存到 localStorage
+      try {
+        localStorage.setItem('workflows_data', JSON.stringify({
+          categories: categories,
+          workflows: workflows
+        }));
+        add_log('工作流已保存到本地存储', 'success');
+        alert('工作流保存成功！');
+      } catch (error) {
+        add_log(`保存失败：${error.message}`, 'error');
+      }
+    }
+
+    function load_saved_data() {
+      try {
+        const saved = localStorage.getItem('workflows_data');
+        if (saved) {
+          const data = JSON.parse(saved);
+          if (data.categories) categories = data.categories;
+          if (data.workflows) workflows = data.workflows;
+          add_log('已加载本地存储数据', 'success');
+        }
+      } catch (error) {
+        add_log(`加载数据失败：${error.message}`, 'error');
+      }
+    }
+
+    // ==================== 工作流 CRUD ====================
+
+    function open_workflow_modal() {
+      edit_workflow_id = null;
+      document.getElementById('workflow_modal_title').textContent = '新建工作流';
+      document.getElementById('workflow_form').reset();
+      document.getElementById('cron_group').style.display = 'none';
+      document.getElementById('workflow_modal').classList.add('show');
+    }
+
+    function edit_workflow(id, event) {
+      event.stopPropagation();
+      edit_workflow_id = id;
+      const workflow = workflows.find(w => w.id === id);
+
+      document.getElementById('workflow_modal_title').textContent = '编辑工作流';
+      document.getElementById('workflow_name').value = workflow.name;
+      document.getElementById('workflow_category').value = workflow.category;
+      document.getElementById('workflow_trigger').value = workflow.trigger || 'manual';
+      document.getElementById('workflow_cron').value = workflow.cron || '';
+      document.getElementById('workflow_description').value = workflow.description || '';
+      document.getElementById('cron_group').style.display = workflow.trigger === 'cron' ? 'block' : 'none';
+      document.getElementById('workflow_modal').classList.add('show');
+    }
+
+    function save_workflow_meta(event) {
+      event.preventDefault();
+
+      const data = {
+        name: document.getElementById('workflow_name').value,
+        category: document.getElementById('workflow_category').value,
+        trigger: document.getElementById('workflow_trigger').value,
+        cron: document.getElementById('workflow_cron').value,
+        description: document.getElementById('workflow_description').value
+      };
+
+      if (edit_workflow_id) {
+        const workflow = workflows.find(w => w.id === edit_workflow_id);
+        Object.assign(workflow, data);
+        add_log(`更新工作流：${data.name}`, 'success');
+      } else {
+        workflows.push({
+          id: Date.now(),
+          icon: generate_icon(),
+          ...data,
+          status: 'stopped',
+          nodes: [],
+          connections: [],
+          variables: {}
+        });
+        add_log(`创建工作流：${data.name}`, 'success');
+      }
+
+      close_modal('workflow_modal');
+      render_workflows();
+      render_categories();
+    }
+
+    function delete_workflow(id, event) {
+      event.stopPropagation();
+      if (confirm('确定删除该工作流？')) {
+        const workflow = workflows.find(w => w.id === id);
+        workflows = workflows.filter(w => w.id !== id);
+        add_log(`删除工作流：${workflow.name}`, 'info');
+
+        if (current_workflow_id === id) {
+          current_workflow_id = null;
+          document.getElementById('current_workflow_title').textContent = '请选择一个工作流';
+          render_canvas();
+        }
+        render_workflows();
+        render_categories();
+      }
+    }
+
+    // ==================== 分类 CRUD ====================
+
+    function open_category_modal() {
+      edit_category_id = null;
+      document.getElementById('category_modal_title').textContent = '新建分类';
+      document.getElementById('category_form').reset();
+      document.getElementById('category_icon').value = '📁';
+      document.getElementById('category_modal').classList.add('show');
+    }
+
+    function edit_category(id) {
+      edit_category_id = id;
+      const category = categories.find(c => c.id === id);
+
+      document.getElementById('category_modal_title').textContent = '编辑分类';
+      document.getElementById('category_name').value = category.name;
+      document.getElementById('category_icon').value = category.icon;
+      document.getElementById('category_modal').classList.add('show');
+    }
+
+    function save_category(event) {
+      event.preventDefault();
+
+      const data = {
+        name: document.getElementById('category_name').value,
+        icon: document.getElementById('category_icon').value
+      };
+
+      if (edit_category_id) {
+        const category = categories.find(c => c.id === edit_category_id);
+        Object.assign(category, data);
+      } else {
+        categories.push({
+          id: 'cat_' + Date.now(),
+          ...data
+        });
+      }
+
+      close_modal('category_modal');
+      render_categories();
+    }
+
+    function delete_category(id) {
+      const has_workflows = workflows.some(w => w.category === id);
+      if (has_workflows) {
+        if (!confirm('该分类下有工作流，确定删除？工作流将被移至第一个分类。')) {
+          return;
+        }
+        workflows.forEach(w => {
+          if (w.category === id) {
+            w.category = categories[0]?.id || 'automation';
+          }
+        });
+      }
+
+      categories = categories.filter(c => c.id !== id);
+      render_categories();
+      render_workflows();
+    }
+
+    // ==================== 导入导出 ====================
+
+    function export_workflows() {
+      const data = {
+        categories: categories,
+        workflows: workflows,
+        export_time: new Date().toISOString(),
+        version: '2.0'
+      };
+
+      const json = JSON.stringify(data, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `workflows_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      add_log('工作流导出成功', 'success');
+    }
+
+    function import_workflows(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (confirm('导入将覆盖现有数据，确定继续？')) {
+            categories = data.categories || categories;
+            workflows = data.workflows || workflows;
+            current_workflow_id = null;
+            render_categories();
+            render_workflows();
+            render_canvas();
+            add_log('工作流导入成功', 'success');
+          }
+        } catch (error) {
+          alert('导入失败：文件格式错误');
+          add_log(`导入失败：${error.message}`, 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // ==================== UI 交互 ====================
+
+    function close_modal(modal_id) {
+      document.getElementById(modal_id).classList.remove('show');
+    }
+
+    function toggle_node_panel() {
+      const panel = document.getElementById('node_panel');
+      if (panel) panel.classList.toggle('show');
+    }
+
+    function toggle_logs() {
+      document.getElementById('logs_panel').classList.toggle('show');
+    }
+
+    function toggle_voice_chat() {
+      document.getElementById('voice_chat_panel').classList.toggle('show');
+    }
+
+    function start_voice_chat() {
+      is_voice_active = true;
+      document.getElementById('voice_indicator').classList.add('recording');
+      document.getElementById('voice_text').textContent = '正在聆听...';
+      document.getElementById('start_voice_btn').style.display = 'none';
+      document.getElementById('stop_voice_btn').style.display = 'block';
+
+      setTimeout(() => {
+        if (is_voice_active) {
+          document.getElementById('voice_text').textContent = '识别中：请帮我创建一个自动化工作流...';
+        }
+      }, 2000);
+
+      setTimeout(() => {
+        if (is_voice_active) {
+          document.getElementById('voice_text').textContent = 'AI回复：好的，我来帮您创建自动化工作流...';
+        }
+      }, 4000);
+    }
+
+    function stop_voice_chat() {
+      is_voice_active = false;
+      document.getElementById('voice_indicator').classList.remove('recording');
+      document.getElementById('voice_text').textContent = '点击开始语音对话';
+      document.getElementById('start_voice_btn').style.display = 'block';
+      document.getElementById('stop_voice_btn').style.display = 'none';
+    }
+
+    // 工作流触发方式切换
+    document.getElementById('workflow_trigger').addEventListener('change', function () {
+      document.getElementById('cron_group').style.display = this.value === 'cron' ? 'block' : 'none';
+    });
+
+    // 画布点击取消选择
+    document.getElementById('workflow_canvas').addEventListener('click', function (e) {
+      if (e.target === this) {
+        document.querySelectorAll('.workflow-node').forEach(el => el.classList.remove('selected'));
+        selected_node = null;
+
+        if (connecting_from) {
+          connecting_from = null;
+          document.querySelectorAll('.output-port').forEach(port => port.classList.remove('connecting'));
+        }
+      }
+    });
+
+    // ==================== 定时任务调度器 ====================
+
+    let cron_timers = {};
+
+    function start_cron_scheduler() {
+      setInterval(() => {
+        workflows.forEach(workflow => {
+          if (workflow.trigger === 'cron' && workflow.status === 'running' && workflow.cron) {
+            if (should_run_cron(workflow.cron)) {
+              add_log(`定时触发工作流：${workflow.name}`, 'info');
+              execute_workflow(workflow.id);
+            }
+          }
+        });
+      }, 60000); // 每分钟检查一次
+    }
+
+    function should_run_cron(cron_expression) {
+      // 简化版cron解析（分 时 日 月 周）
+      const parts = cron_expression.split(' ');
+      if (parts.length < 5) return false;
+
+      const now = new Date();
+      const checks = [
+        { value: now.getMinutes(), cron: parts[0] },
+        { value: now.getHours(), cron: parts[1] },
+        { value: now.getDate(), cron: parts[2] },
+        { value: now.getMonth() + 1, cron: parts[3] },
+        { value: now.getDay(), cron: parts[4] }
+      ];
+
+      return checks.every(check => {
+        if (check.cron === '*') return true;
+        if (check.cron.includes(',')) {
+          return check.cron.split(',').includes(String(check.value));
+        }
+        if (check.cron.includes('/')) {
+          const step = parseInt(check.cron.split('/')[1]);
+          return check.value % step === 0;
+        }
+        return parseInt(check.cron) === check.value;
+      });
+    }
+
+    // ==================== 初始化 ====================
+
+    window.onload = function () {
+      load_saved_data();
+      render_categories();
+      render_workflows();
+      render_canvas();
+      start_cron_scheduler();
+      add_log('工作流系统已启动', 'success');
+    };
+  </script>
+</body>
+
+</html>

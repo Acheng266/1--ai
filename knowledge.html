@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>知识库管理 - Agent Boss</title>
+  <style>
+    /* 全局重置 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1a1a1a 100%);
+      color: #ffffff;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 主容器 */
+    .main-container {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* 左侧边栏 */
+    .left-sidebar {
+      width: 300px;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(10px);
+      border-right: 1px solid rgba(0, 208, 132, 0.3);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 分类区域（上1/3） */
+    .category-section {
+      height: 33%;
+      padding: 15px;
+      border-bottom: 1px solid rgba(0, 208, 132, 0.3);
+      overflow-y: auto;
+    }
+
+    .category-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .category-title {
+      color: #00d084;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .add-category-btn {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* 分类项 */
+    .category-item {
+      margin-bottom: 8px;
+    }
+
+    .category-item-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .category-item-header:hover {
+      background: rgba(0, 208, 132, 0.1);
+    }
+
+    .category-item-header.active {
+      background: rgba(0, 208, 132, 0.2);
+      border-left: 3px solid #00d084;
+    }
+
+    .category-arrow {
+      font-size: 10px;
+      color: #94a3b8;
+      transition: transform 0.2s;
+    }
+
+    .category-arrow.collapsed {
+      transform: rotate(-90deg);
+    }
+
+    .category-name {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    .category-count {
+      font-size: 11px;
+      color: #64748b;
+      background: rgba(0, 208, 132, 0.1);
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+
+    .category-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .category-action-btn {
+      background: none;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px;
+      transition: color 0.2s;
+    }
+
+    .category-action-btn:hover {
+      color: #00d084;
+    }
+
+    /* 分类下的文档 */
+    .category-docs {
+      padding-left: 20px;
+      margin-top: 5px;
+      display: none;
+    }
+
+    .category-docs.show {
+      display: block;
+    }
+
+    .category-doc-item {
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 4px;
+      margin-bottom: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .category-doc-item:hover {
+      background: rgba(0, 208, 132, 0.1);
+    }
+
+    .category-doc-item.active {
+      background: rgba(0, 208, 132, 0.2);
+    }
+
+    /* 文档列表区域（下2/3） */
+    .doc-list-section {
+      height: 67%;
+      padding: 15px;
+      overflow-y: auto;
+    }
+
+    .doc-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .doc-list-title {
+      color: #00d084;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .doc-list-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .add-doc-btn,
+    .import-btn,
+    .export-btn {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .export-btn {
+      background: rgba(0, 208, 132, 0.2);
+      color: #00d084;
+    }
+
+    /* 文档卡片 */
+    .doc-card {
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .doc-card:hover {
+      border-color: #00d084;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0, 208, 132, 0.2);
+    }
+
+    .doc-card.active {
+      border-color: #00d084;
+      background: rgba(0, 208, 132, 0.1);
+    }
+
+    .doc-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .doc-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #00d084, #0099ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .doc-info {
+      flex: 1;
+    }
+
+    .doc-name {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .doc-meta {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .doc-card-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .doc-action-btn {
+      flex: 1;
+      padding: 5px 0;
+      border: none;
+      border-radius: 5px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .view-btn {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+    }
+
+    .edit-btn {
+      background: rgba(0, 208, 132, 0.2);
+      color: #00d084;
+    }
+
+    .delete-btn {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    /* 右侧工作区 */
+    .right-workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .workspace-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(0, 208, 132, 0.3);
+    }
+
+    .current-doc-title {
+      color: #00d084;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .workspace-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .workspace-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    .save-btn {
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      color: #1a1a1a;
+    }
+
+    .back-btn {
+      background: rgba(30, 41, 59, 0.5);
+      color: #00d084;
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      text-decoration: none;
+    }
+
+    /* 文档编辑区 */
+    .doc-editor {
+      flex: 1;
+      background: rgba(30, 41, 59, 0.5);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 12px;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .doc-content {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      line-height: 1.8;
+      outline: none;
+      resize: none;
+    }
+
+    .doc-preview {
+      line-height: 1.8;
+      color: #e2e8f0;
+    }
+
+    .doc-preview h1,
+    .doc-preview h2,
+    .doc-preview h3 {
+      color: #00d084;
+      margin: 20px 0 10px;
+    }
+
+    .doc-preview p {
+      margin-bottom: 15px;
+    }
+
+    .doc-preview code {
+      background: rgba(0, 208, 132, 0.1);
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: #00d084;
+    }
+
+    /* 模态框 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(5px);
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 16px;
+      padding: 30px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #00d084;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 28px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .close-btn:hover {
+      color: #fff;
+    }
+
+    /* 表单 */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(0, 208, 132, 0.3);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
+      border-color: #00d084;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 25px;
+    }
+
+    .btn-cancel {
+      padding: 10px 20px;
+      background: rgba(148, 163, 184, 0.2);
+      border: none;
+      border-radius: 8px;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      padding: 10px 20px;
+      background: linear-gradient(90deg, #00d084, #0099ff);
+      border: none;
+      border-radius: 8px;
+      color: #1a1a1a;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* 滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 208, 132, 0.3);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 208, 132, 0.5);
+    }
+
+    /* 响应式 */
+    @media (max-width: 768px) {
+      .left-sidebar {
+        position: fixed;
+        left: -300px;
+        z-index: 1000;
+        transition: left 0.3s;
+      }
+
+      .left-sidebar.show {
+        left: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="main-container">
+    <!-- 左侧边栏 -->
+    <div class="left-sidebar" id="sidebar">
+      <!-- 分类区域 -->
+      <div class="category-section">
+        <div class="category-header">
+          <h3 class="category-title">知识库分类</h3>
+          <button class="add-category-btn" onclick="open_category_modal()">+ 新建</button>
+        </div>
+        <div id="category_list">
+          <!-- 动态生成 -->
+        </div>
+      </div>
+
+      <!-- 文档列表区域 -->
+      <div class="doc-list-section">
+        <div class="doc-list-header">
+          <h3 class="doc-list-title">文档列表</h3>
+          <div class="doc-list-actions">
+            <button class="add-doc-btn" onclick="open_doc_modal()">+ 新建</button>
+            <button class="export-btn" onclick="export_docs()">导出</button>
+            <button class="import-btn" onclick="document.getElementById('import_file').click()">导入</button>
+            <input type="file" id="import_file" accept=".json" style="display:none" onchange="import_docs(event)">
+          </div>
+        </div>
+        <div id="doc_list">
+          <!-- 动态生成 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧工作区 -->
+    <div class="right-workspace">
+      <div class="workspace-header">
+        <h2 class="current-doc-title" id="current_doc_title">请选择一个文档</h2>
+        <div class="workspace-actions">
+          <button class="workspace-btn save-btn" onclick="save_doc_content()">💾 保存</button><a href="index.html"
+            class="workspace-btn back-btn" style="text-decoration:none;">← 返回首页</a>
+        </div>
+      </div>
+
+      <!-- 文档编辑区 -->
+      <div class="doc-editor" id="doc_editor">
+        <div style="text-align:center;color:#64748b;padding:60px 20px;">
+          <div style="font-size:48px;margin-bottom:20px;">📚</div>
+          <div>选择一个文档开始编辑</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 文档模态框 -->
+  <div class="modal" id="doc_modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="doc_modal_title">新建文档</h2>
+        <button class="close-btn" onclick="close_modal('doc_modal')">&times;</button>
+      </div>
+      <form id="doc_form" onsubmit="save_doc(event)">
+        <div class="form-group">
+          <label class="form-label">文档名称</label>
+          <input type="text" class="form-input" id="doc_name" placeholder="请输入文档名称" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">文档图标</label>
+          <input type="text" class="form-input" id="doc_icon" placeholder="如：📄、📋、📝" value="📄">
+        </div>
+        <div class="form-group">
+          <label class="form-label">所属分类</label>
+          <select class="form-select" id="doc_category" required>
+            <!-- 动态生成 -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">文档类型</label>
+          <select class="form-select" id="doc_type">
+            <option value="text">文本文档</option>
+            <option value="markdown">Markdown</option>
+            <option value="code">代码文档</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" onclick="close_modal('doc_modal')">取消</button>
+          <button type="submit" class="btn-submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 分类模态框 -->
+  <div class="modal" id="category_modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="category_modal_title">新建分类</h2>
+        <button class="close-btn" onclick="close_modal('category_modal')">&times;</button>
+      </div>
+      <form id="category_form" onsubmit="save_category(event)">
+        <div class="form-group">
+          <label class="form-label">分类名称</label>
+          <input type="text" class="form-input" id="category_name" placeholder="请输入分类名称" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">图标（Emoji）</label>
+          <input type="text" class="form-input" id="category_icon" placeholder="如：📁、📂、🗂️" value="📁">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" onclick="close_modal('category_modal')">取消</button>
+          <button type="submit" class="btn-submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 数据存储
+    let categories = [
+      { id: 'product', name: '产品文档', icon: '📦' },
+      { id: 'tech', name: '技术文档', icon: '💻' },
+      { id: 'business', name: '业务文档', icon: '💼' },
+      { id: 'other', name: '其他文档', icon: '📁' }
+    ];
+
+    let documents = [
+      { id: 1, name: '产品需求文档', icon: '📄', category: 'product', type: 'text', content: '# 产品需求文档\n\n这是产品需求文档的内容...', size: '2.5KB', updated: '2024-03-20' },
+      { id: 2, name: 'API接口文档', icon: '📋', category: 'tech', type: 'markdown', content: '# API接口文档\n\n## 接口列表\n\n...', size: '5.2KB', updated: '2024-03-19' },
+      { id: 3, name: '业务流程说明', icon: '📝', category: 'business', type: 'text', content: '业务流程说明文档内容...', size: '3.8KB', updated: '2024-03-18' }
+    ];
+
+    let current_doc_id = null;
+    let collapsed_categories = [];
+    let edit_doc_id = null;
+    let edit_category_id = null;
+
+    // 渲染分类列表
+    function render_categories() {
+      const container = document.getElementById('category_list');
+      const select = document.getElementById('doc_category');
+
+      container.innerHTML = '';
+      select.innerHTML = '';
+
+      categories.forEach(cat => {
+        const count = documents.filter(d => d.category === cat.id).length;
+        const is_collapsed = collapsed_categories.includes(cat.id);
+
+        // 渲染分类项
+        const item = document.createElement('div');
+        item.className = 'category-item';
+        item.innerHTML = `
+                    <div class="category-item-header">
+                        <span class="category-arrow ${is_collapsed ? 'collapsed' : ''}">▼</span>
+                        <span class="category-name">${cat.icon} ${cat.name}</span>
+                        <span class="category-count">${count}</span>
+                        <div class="category-actions">
+                            <button class="category-action-btn" onclick="edit_category('${cat.id}')" title="编辑">✏️</button>
+                            <button class="category-action-btn" onclick="delete_category('${cat.id}')" title="删除">🗑️</button>
+                        </div>
+                    </div>
+                    <div class="category-docs ${is_collapsed ? '' : 'show'}" id="cat_docs_${cat.id}"></div>
+                `;
+        container.appendChild(item);
+
+        // 绑定折叠事件
+        item.querySelector('.category-item-header').addEventListener('click', (e) => {
+          if (!e.target.closest('.category-action-btn')) {
+            toggle_category(cat.id);
+          }
+        });
+
+        // 渲染分类下的文档
+        render_category_docs(cat.id);
+
+        // 添加到下拉选项
+        const option = document.createElement('option');
+        option.value = cat.id;
+        option.textContent = `${cat.icon} ${cat.name}`;
+        select.appendChild(option);
+      });
+    }
+
+    // 渲染分类下的文档
+    function render_category_docs(category_id) {
+      const container = document.getElementById(`cat_docs_${category_id}`);
+      const category_docs = documents.filter(d => d.category === category_id);
+
+      container.innerHTML = '';
+      category_docs.forEach(doc => {
+        const item = document.createElement('div');
+        item.className = `category-doc-item ${current_doc_id === doc.id ? 'active' : ''}`;
+        item.innerHTML = `${doc.icon} ${doc.name}`;
+        item.onclick = () => select_doc(doc.id);
+        container.appendChild(item);
+      });
+    }
+
+    // 切换分类折叠
+    function toggle_category(category_id) {
+      const index = collapsed_categories.indexOf(category_id);
+      if (index > -1) {
+        collapsed_categories.splice(index, 1);
+      } else {
+        collapsed_categories.push(category_id);
+      }
+      render_categories();
+    }
+
+    // 渲染文档列表
+    function render_documents() {
+      const container = document.getElementById('doc_list');
+      container.innerHTML = '';
+
+      documents.forEach(doc => {
+        const card = document.createElement('div');
+        card.className = `doc-card ${current_doc_id === doc.id ? 'active' : ''}`;
+        card.innerHTML = `
+                    <div class="doc-card-header">
+                        <div class="doc-icon">${doc.icon}</div>
+                        <div class="doc-info">
+                            <div class="doc-name">${doc.name}</div>
+                            <div class="doc-meta">${doc.size} · ${doc.updated}</div>
+                        </div>
+                    </div>
+                    <div class="doc-card-actions">
+                        <button class="doc-action-btn view-btn" onclick="select_doc(${doc.id}, event)">查看</button>
+                        <button class="doc-action-btn edit-btn" onclick="edit_doc(${doc.id}, event)">编辑</button>
+                        <button class="doc-action-btn delete-btn" onclick="delete_doc(${doc.id}, event)">删除</button>
+                    </div>
+                `;
+        card.addEventListener('click', (e) => {
+          if (!e.target.closest('.doc-action-btn')) {
+            select_doc(doc.id);
+          }
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // 选择文档
+    function select_doc(id, event) {
+      if (event) event.stopPropagation();
+      current_doc_id = id;
+      const doc = documents.find(d => d.id === id);
+
+      document.getElementById('current_doc_title').textContent = `${doc.icon} ${doc.name}`;
+
+      const editor = document.getElementById('doc_editor');
+      editor.innerHTML = `<textarea class="doc-content" id="doc_content">${doc.content}</textarea>`;
+
+      render_documents();
+      render_categories();
+    }
+
+    // 保存文档内容
+    function save_doc_content() {
+      if (!current_doc_id) {
+        alert('请先选择一个文档');
+        return;
+      }
+
+      const content = document.getElementById('doc_content').value;
+      const doc = documents.find(d => d.id === current_doc_id);
+      doc.content = content;
+      doc.updated = new Date().toISOString().split('T')[0];
+      doc.size = (new Blob([content]).size / 1024).toFixed(1) + 'KB';
+
+      render_documents();
+      alert('保存成功！');
+    }
+
+    // 打开文档模态框
+    function open_doc_modal() {
+      edit_doc_id = null;
+      document.getElementById('doc_modal_title').textContent = '新建文档';
+      document.getElementById('doc_form').reset();
+      document.getElementById('doc_modal').classList.add('show');
+    }
+
+    // 编辑文档
+    function edit_doc(id, event) {
+      event.stopPropagation();
+      edit_doc_id = id;
+      const doc = documents.find(d => d.id === id);
+
+      document.getElementById('doc_modal_title').textContent = '编辑文档';
+      document.getElementById('doc_name').value = doc.name;
+      document.getElementById('doc_icon').value = doc.icon;
+      document.getElementById('doc_category').value = doc.category;
+      document.getElementById('doc_type').value = doc.type;
+      document.getElementById('doc_modal').classList.add('show');
+    }
+
+    // 保存文档
+    function save_doc(event) {
+      event.preventDefault();
+
+      const data = {
+        name: document.getElementById('doc_name').value,
+        icon: document.getElementById('doc_icon').value,
+        category: document.getElementById('doc_category').value,
+        type: document.getElementById('doc_type').value
+      };
+
+      if (edit_doc_id) {
+        // 编辑
+        const doc = documents.find(d => d.id === edit_doc_id);
+        Object.assign(doc, data);
+      } else {
+        // 新建
+        documents.push({
+          id: Date.now(),
+          ...data,
+          content: '',
+          size: '0KB',
+          updated: new Date().toISOString().split('T')[0]
+        });
+      }
+
+      close_modal('doc_modal');
+      render_documents();
+      render_categories();
+    }
+
+    // 删除文档
+    function delete_doc(id, event) {
+      event.stopPropagation();
+      if (confirm('确定删除该文档？')) {
+        documents = documents.filter(d => d.id !== id);
+        if (current_doc_id === id) {
+          current_doc_id = null;
+          document.getElementById('current_doc_title').textContent = '请选择一个文档';
+          document.getElementById('doc_editor').innerHTML = `
+                        <div style="text-align:center;color:#64748b;padding:60px 20px;">
+                            <div style="
+
+
+
+                            font-size:48px;margin-bottom:20px;">📚</div>
+                <div>选择一个文档开始编辑</div>
+                        </div>`;
+        } render_documents();
+        render_categories();
+      }
+    }
+
+    // 打开分类模态框
+    function open_category_modal() {
+      edit_category_id = null;
+      document.getElementById('category_modal_title').textContent = '新建分类';
+      document.getElementById('category_form').reset();
+      document.getElementById('category_modal').classList.add('show');
+    }
+
+    // 编辑分类
+    function edit_category(id) {
+      edit_category_id = id;
+      const category = categories.find(c => c.id === id);
+
+      document.getElementById('category_modal_title').textContent = '编辑分类';
+      document.getElementById('category_name').value = category.name;
+      document.getElementById('category_icon').value = category.icon;
+      document.getElementById('category_modal').classList.add('show');
+    }
+
+    // 保存分类
+    function save_category(event) {
+      event.preventDefault();
+
+      const data = {
+        name: document.getElementById('category_name').value,
+        icon: document.getElementById('category_icon').value
+      };
+
+      if (edit_category_id) {
+        // 编辑
+        const category = categories.find(c => c.id === edit_category_id);
+        Object.assign(category, data);
+      } else {
+        // 新建
+        categories.push({
+          id: 'cat_' + Date.now(),
+          ...data
+        });
+      }
+
+      close_modal('category_modal');
+      render_categories();
+    }
+
+    // 删除分类
+    function delete_category(id) {
+      const has_docs = documents.some(d => d.category === id);
+      if (has_docs) {
+        if (!confirm('该分类下有文档，确定删除？文档将被移至第一个分类。')) {
+          return;
+        }// 移动文档到第一个分类
+        documents.forEach(d => {
+          if (d.category === id) {
+            d.category = categories[0].id;
+          }
+        });
+      }
+
+      categories = categories.filter(c => c.id !== id);
+      render_categories();
+      render_documents();
+    }
+
+    // 关闭模态框
+    function close_modal(modal_id) {
+      document.getElementById(modal_id).classList.remove('show');
+    }
+
+    // 导出文档
+    function export_docs() {
+      const data = {
+        categories: categories,
+        documents: documents,
+        export_time: new Date().toISOString()
+      };
+
+      const json = JSON.stringify(data, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `knowledge_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // 导入文档
+    function import_docs(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (confirm('导入将覆盖现有数据，确定继续？')) {
+            categories = data.categories || categories;
+            documents = data.documents || documents;
+            current_doc_id = null;
+            render_categories();
+            render_documents(); document.getElementById('current_doc_title').textContent = '请选择一个文档';
+            document.getElementById('doc_editor').innerHTML = `
+                            <div style="text-align:center;color:#64748b;padding:60px 20px;">
+                                <div style="font-size:48px;margin-bottom:20px;">📚</div>
+                                <div>选择一个文档开始编辑</div>
+                            </div>
+                        `; alert('导入成功！');
+          }
+        } catch (error) {
+          alert('导入失败：文件格式错误');
+        }
+      };
+      reader.readAsText(file);
+
+      // 重置文件输入
+      event.target.value = '';
+    }
+
+    // 初始化
+    window.onload = function () {
+      render_categories();
+      render_documents();
+    };
+  </script>
+</body>
+
+</html>
