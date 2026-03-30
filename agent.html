@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能体中心 - Agent Boss</title>
+  <style>
+    /* ==================== 基础重置 ==================== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+      background: linear-gradient(135deg, #0a0f1e 0%, #111827 40%, #0a0f1e 100%);
+      color: #e2e8f0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 208, 132, .2);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 208, 132, .4);
+    }
+
+    /* ==================== 布局 ==================== */
+    .app {
+      display: flex;
+      height: 100vh;
+    }
+
+    .sidebar {
+      width: 300px;
+      min-width: 300px;
+      background: rgba(10, 15, 30, .92);
+      backdrop-filter: blur(24px);
+      border-right: 1px solid rgba(0, 208, 132, .12);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ==================== 侧边栏-分类区(上1/3) ==================== */
+    .cat-section {
+      height: 33.33%;
+      border-bottom: 1px solid rgba(0, 208, 132, .12);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+    }
+
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .sec-title {
+      color: #00d084;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .5px;
+    }
+
+    .btn-sm {
+      background: linear-gradient(135deg, #00d084, #00b4d8);
+      color: #0a0f1e;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      transition: all .2s;
+    }
+
+    .btn-sm:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(0, 208, 132, .3);
+    }
+
+    .cat-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .cat-item {
+      margin-bottom: 3px;
+      user-select: none;
+    }
+
+    .cat-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 10px;
+      background: rgba(30, 41, 59, .5);
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all .2s;
+      border: 1px solid transparent;
+    }
+
+    .cat-head:hover {
+      background: rgba(0, 208, 132, .07);
+      border-color: rgba(0, 208, 132, .15);
+    }
+
+    .cat-head.active {
+      background: rgba(0, 208, 132, .1);
+      border-color: rgba(0, 208, 132, .25);
+    }
+
+    .cat-head.drag-over {
+      border-color: #00d084;
+      background: rgba(0, 208, 132, .15);
+    }
+
+    .cat-arrow {
+      font-size: 9px;
+      color: #64748b;
+      transition: transform .2s;
+      flex-shrink: 0;
+    }
+
+    .cat-arrow.collapsed {
+      transform: rotate(-90deg);
+    }
+
+    .cat-name {
+      flex: 1;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .cat-count {
+      font-size: 10px;
+      color: #00d084;
+      background: rgba(0, 208, 132, .1);
+      padding: 1px 7px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .cat-btns {
+      display: flex;
+      gap: 3px;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    .cat-head:hover .cat-btns {
+      opacity: 1;
+    }
+
+    .cat-btn {
+      background: none;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 11px;
+      padding: 1px 3px;
+      border-radius: 3px;
+      transition: all .2s;
+    }
+
+    .cat-btn:hover {
+      color: #00d084;
+      background: rgba(0, 208, 132, .1);
+    }
+
+    .cat-children {
+      padding-left: 20px;
+      margin-top: 3px;
+      display: none;
+    }
+
+    .cat-children.show {
+      display: block;
+    }
+
+    .cat-agent {
+      padding: 5px 10px;
+      font-size: 11px;
+      color: #94a3b8;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+
+    .cat-agent:hover {
+      color: #e2e8f0;
+      background: rgba(0, 208, 132, .06);
+    }
+
+    .cat-agent.active {
+      color: #00d084;
+      background: rgba(0, 208, 132, .1);
+    }
+
+    /* ==================== 侧边栏-智能体列表(下2/3) ==================== */
+    .agent-section {
+      height: 66.67%;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+    }
+
+    .agent-search {
+      width: 100%;
+      background: rgba(15, 23, 42, .6);
+      border: 1px solid rgba(0, 208, 132, .15);
+      border-radius: 8px;
+      padding: 8px 12px 8px 32px;
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+      margin-bottom: 10px;
+      transition: border-color .2s;
+    }
+
+    .agent-search:focus {
+      border-color: #00d084;
+      box-shadow: 0 0 0 3px rgba(0, 208, 132, .08);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    .list-toolbar {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .batch-bar {
+      display: none;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .batch-bar.show {
+      display: flex;
+    }
+
+    .batch-count {
+      font-size: 11px;
+      color: #00d084;
+      font-weight: 600;
+    }
+
+    .agent-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    /* ==================== 智能体卡片 ==================== */
+    /* ==================== 智能体卡片 ==================== */
+    .agent-card {
+      background: linear-gradient(135deg, rgba(30, 41, 59, .6), rgba(20, 30, 50, .7));
+      border: 1px solid rgba(0, 208, 132, .08);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all .2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .agent-card:hover {
+      border-color: rgba(0, 208, 132, .35);
+      /* box-shadow: 0 8px 25px rgba(0, 208, 132, .15); */
+    }
+
+    .agent-card.active {
+      border-color: #00d084;
+      background: linear-gradient(135deg, rgba(0, 208, 132, .08), rgba(0, 180, 216, .05));
+    }
+
+    .agent-card.selected {
+      box-shadow: 0 0 0 2px #00d084, 0 8px 25px rgba(0, 208, 132, .15);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-check {
+      width: 16px;
+      height: 16px;
+      accent-color: #00d084;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #00d084, #00b4d8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 208, 132, .2);
+    }
+
+    .card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-name .highlight {
+      background: rgba(0, 208, 132, .3);
+      color: #fff;
+      border-radius: 2px;
+      padding: 0 1px;
+    }
+
+    .card-desc {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-status {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .status-running {
+      background: rgba(0, 208, 132, .12);
+      color: #00d084;
+    }
+
+    .status-stopped {
+      background: rgba(100, 116, 139, .12);
+      color: #94a3b8;
+    }
+
+    .status-training {
+      background: rgba(251, 191, 36, .12);
+      color: #fbbf24;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .card-act {
+      flex: 1;
+      padding: 6px 0;
+      border: none;
+      border-radius: 7px;
+      font-size: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: all .2s;
+      text-align: center;
+    }
+
+    .card-act.run {
+      background: rgba(0, 208, 132, .15);
+      color: #00d084;
+    }
+
+    .card-act.run:hover {
+      background: rgba(0, 208, 132, .25);
+    }
+
+    .card-act.edit {
+      background: rgba(59, 130, 246, .15);
+      color: #3b82f6;
+    }
+
+    .card-act.edit:hover {
+      background: rgba(59, 130, 246, .25);
+    }
+
+    .card-act.train {
+      background: rgba(251, 191, 36, .15);
+      color: #fbbf24;
+    }
+
+    .card-act.train:hover {
+      background: rgba(251, 191, 36, .25);
+    }
+
+    .card-act.del {
+      background: rgba(239, 68, 68, .12);
+      color: #ef4444;
+    }
+
+    .card-act.del:hover {
+      background: rgba(239, 68, 68, .22);
+    }
+
+    /* ==================== 右侧主区域 ==================== */
+    .main-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(0, 208, 132, .12);
+      flex-shrink: 0;
+    }
+
+    .main-title {
+      color: #00d084;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .header-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .hdr-btn {
+      padding: 7px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all .2s;
+      text-decoration: none;
+    }
+
+    .hdr-btn.primary {
+      background: linear-gradient(135deg, #00d084, #00b4d8);
+      color: #0a0f1e;
+    }
+
+    .hdr-btn.secondary {
+      background: rgba(0, 208, 132, .12);
+      color: #00d084;
+      border: 1px solid rgba(0, 208, 132, .15);
+    }
+
+    .hdr-btn.ghost {
+      background: rgba(30, 41, 59, .5);
+      color: #94a3b8;
+      border: 1px solid rgba(100, 116, 139, .2);
+    }
+
+    /* ==================== 标签页 ==================== */
+    .tabs {
+      display: flex;
+      gap: 3px;
+      padding: 12px 20px 0;
+      flex-shrink: 0;
+    }
+
+    .tab {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 8px 8px 0 0;
+      background: transparent;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .tab:hover {
+      color: #94a3b8;
+      background: rgba(30, 41, 59, .4);
+    }
+
+    .tab.active {
+      background: rgba(0, 208, 132, .12);
+      color: #00d084;
+    }
+
+    /* ==================== 内容面板 ==================== */
+    .content {
+      flex: 1;
+      overflow: hidden;
+      margin: 0 20px 20px;
+      border-radius: 0 12px 12px 12px;
+      background: rgba(15, 23, 42, .35);
+      border: 1px solid rgba(0, 208, 132, .08);
+    }
+
+    .panel {
+      display: none;
+      height: 100%;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    /* ==================== 表单组件 ==================== */
+    .fg {
+      margin-bottom: 16px;
+    }
+
+    .fl {
+      display: block;
+      margin-bottom: 5px;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .fi {
+      width: 100%;
+      background: rgba(10, 15, 30, .5);
+      border: 1px solid rgba(0, 208, 132, .15);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .fi:focus {
+      border-color: #00d084;
+      box-shadow: 0 0 0 3px rgba(0, 208, 132, .08);
+    }
+
+    .ft {
+      resize: vertical;
+      min-height: 80px;
+      font-family: inherit;
+    }
+
+    .fr {
+      display: flex;
+      gap: 10px;
+    }
+
+    .fr .fg {
+      flex: 1;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+
+    .btn-save {
+      padding: 9px 22px;
+      background: linear-gradient(135deg, #00d084, #00b4d8);
+      border: none;
+      border-radius: 8px;
+      color: #0a0f1e;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: all .2s;
+    }
+
+    .btn-save:hover {
+      box-shadow: 0 4px 12px rgba(0, 208, 132, .3);
+      transform: translateY(-1px);
+    }
+
+    .btn-cancel {
+      padding: 9px 18px;
+      background: rgba(100, 116, 139, .15);
+      border: 1px solid rgba(100, 116, 139, .2);
+      border-radius: 8px;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ==================== 配置面板 ==================== */
+    .config-section {
+      background: rgba(30, 41, 59, .3);
+      border: 1px solid rgba(0, 208, 132, .08);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .config-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #00d084;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==================== 提示词编辑 ==================== */
+    .prompt-editor {
+      background: rgba(10, 15, 30, .5);
+      border: 1px solid rgba(0, 208, 132, .12);
+      border-radius: 10px;
+      padding: 14px;
+      min-height: 160px;
+      font-family: 'Fira Code', monospace, sans-serif;
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.6;
+      outline: none;
+      resize: vertical;
+      width: 100%;
+      white-space: pre-wrap;
+    }
+
+    .prompt-editor:focus {
+      border-color: #00d084;
+    }
+
+    .prompt-history {
+      margin-top: 12px;
+    }
+
+    .prompt-record {
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, .4);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .prompt-record:hover {
+      background: rgba(0, 208, 132, .06);
+      color: #e2e8f0;
+    }
+
+    /* ==================== 知识库关联 ==================== */
+    .kb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kb-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, .4);
+      border: 1px solid rgba(0, 208, 132, .08);
+      border-radius: 8px;
+      transition: all .2s;
+    }
+
+    .kb-item:hover {
+      border-color: rgba(0, 208, 132, .2);
+    }
+
+    .kb-item input[type="checkbox"] {
+      accent-color: #00d084;
+      width: 16px;
+      height: 16px;
+    }
+
+    .kb-name {
+      flex: 1;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .kb-count {
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    /* ==================== 训练面板 ==================== */
+    .train-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .train-tab {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, .5);
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .train-tab.active {
+      background: rgba(0, 208, 132, .12);
+      color: #00d084;
+    }
+
+    .train-panel {
+      display: none;
+    }
+
+    .train-panel.active {
+      display: block;
+    }
+
+    .corpus-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, .4);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      align-items: flex-start;
+    }
+
+    .corpus-q {
+      flex: 1;
+      color: #00d084;
+      font-weight: 600;
+    }
+
+    .corpus-a {
+      flex: 2;
+      color: #94a3b8;
+    }
+
+    .corpus-del {
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .train-log {
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, .4);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: #94a3b8;
+      border-left: 3px solid #00d084;
+    }
+
+    .train-log.warn {
+      border-left-color: #fbbf24;
+    }
+
+    .train-log.error {
+      border-left-color: #ef4444;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .slider-label {
+      width: 70px;
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .slider-input {
+      flex: 1;
+      accent-color: #00d084;
+    }
+
+    .slider-value {
+      width: 35px;
+      font-size: 11px;
+      color: #00d084;
+      font-weight: 700;
+    }
+
+    /* ==================== 模型管理 ==================== */
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .model-card {
+      background: linear-gradient(135deg, rgba(30, 41, 59, .5), rgba(20, 30, 50, .6));
+      border: 1px solid rgba(0, 208, 132, .08);
+      border-radius: 12px;
+      padding: 14px;
+      transition: all .25s;
+    }
+
+    .model-card:hover {
+      border-color: rgba(0, 208, 132, .3);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 208, 132, .08);
+    }
+
+    .model-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .model-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .model-icon.local {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+    }
+
+    .model-icon.cloud {
+      background: linear-gradient(135deg, #00d084, #00b4d8);
+    }
+
+    .model-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .model-name {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .model-type {
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    .model-status {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .model-status.online {
+      background: rgba(0, 208, 132, .12);
+      color: #00d084;
+    }
+
+    .model-status.offline {
+      background: rgba(100, 116, 139, .12);
+      color: #94a3b8;
+    }
+
+    .model-status.error {
+      background: rgba(239, 68, 68, .12);
+      color: #ef4444;
+    }
+
+    .model-detail {
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 10px;
+    }
+
+    .model-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .model-btn {
+      flex: 1;
+      padding: 5px;
+      border: none;
+      border-radius: 5px;
+      font-size: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all .2s;
+      text-align: center;
+    }
+
+    .model-btn.test {
+      background: rgba(0, 208, 132, .15);
+      color: #00d084;
+    }
+
+    .model-btn.edit {
+      background: rgba(59, 130, 246, .12);
+      color: #3b82f6;
+    }
+
+    .model-btn.del {
+      background: rgba(239, 68, 68, .12);
+      color: #ef4444;
+    }
+
+    .model-btn.bind {
+      background: rgba(168, 85, 247, .12);
+      color: #a855f7;
+    }
+
+    .test-result {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 10px;
+      display: none;
+    }
+
+    .test-result.show {
+      display: block;
+    }
+
+    .test-result.success {
+      background: rgba(0, 208, 132, .1);
+      color: #00d084;
+    }
+
+    .test-result.fail {
+      background: rgba(239, 68, 68, .1);
+      color: #ef4444;
+    }
+
+    /* ==================== 回答日志 ==================== */
+    .log-item {
+      padding: 12px;
+      background: rgba(15, 23, 42, .4);
+      border: 1px solid rgba(0, 208, 132, .06);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .log-q {
+      font-size: 12px;
+      color: #00d084;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .log-a {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .log-time {
+      font-size: 10px;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    /* ==================== 聊天面板 ==================== */
+    .chat-panel {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 380px;
+      max-height: 560px;
+      background: rgba(10, 15, 30, .96);
+      border: 1px solid rgba(0, 208, 132, .2);
+      border-radius: 16px;
+      display: none;
+      flex-direction: column;
+      z-index: 100;
+      backdrop-filter: blur(24px);
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .4);
+    }
+
+    .chat-panel.show {
+      display: flex;
+    }
+
+    .chat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(0, 208, 132, .12);
+    }
+
+    .chat-title {
+      color: #00d084;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .chat-close {
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .chat-msgs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      min-height: 200px;
+      max-height: 340px;
+    }
+
+    .msg {
+      margin-bottom: 12px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .msg.user {
+      flex-direction: row-reverse;
+    }
+
+    .msg-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .msg.bot .msg-avatar {
+      background: linear-gradient(135deg, #00d084, #00b4d8);
+    }
+
+    .msg.user .msg-avatar {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+    }
+
+    .msg-bubble {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .msg.bot .msg-bubble {
+      background: rgba(30, 41, 59, .6);
+      border: 1px solid rgba(0, 208, 132, .1);
+    }
+
+    .msg.user .msg-bubble {
+      background: rgba(59, 130, 246, .15);
+      border: 1px solid rgba(59, 130, 246, .15);
+    }
+
+    .msg-voice {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 11px;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+
+    .msg-voice .wave-bars {
+      display: flex;
+      gap: 2px;
+      align-items: center;
+      height: 20px;
+    }
+
+    .msg-voice .wave-bar {
+      width: 3px;
+      background: #00d084;
+      border-radius: 2px;
+      animation: wave-anim .6s infinite alternate;
+    }
+
+    .msg-voice .wave-bar:nth-child(2) {
+      animation-delay: .1s;
+    }
+
+    .msg-voice .wave-bar:nth-child(3) {
+      animation-delay: .2s;
+    }
+
+    .msg-voice .wave-bar:nth-child(4) {
+      animation-delay: .3s;
+    }
+
+    .msg-voice .wave-bar:nth-child(5) {
+      animation-delay: .4s;
+    }
+
+    @keyframes wave-anim {
+      from {
+        height: 4px;
+      }
+
+      to {
+        height: 18px;
+      }
+    }
+
+    .chat-input-area {
+      border-top: 1px solid rgba(0, 208, 132, .12);
+      padding: 10px 14px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .chat-mode-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 208, 132, .15);
+      color: #00d084;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+    }
+
+    .chat-mode-btn:hover {
+      background: rgba(0, 208, 132, .25);
+    }
+
+    .chat-text-input {
+      flex: 1;
+      background: rgba(15, 23, 42, .6);
+      border: 1px solid rgba(0, 208, 132, .15);
+      border-radius: 20px;
+      padding: 8px 14px;
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+      resize: none;
+      max-height: 80px;
+      min-height: 36px;
+      line-height: 1.4;
+      font-family: inherit;
+    }
+
+    .chat-text-input:focus {
+      border-color: #00d084;
+    }
+
+    .chat-send {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #00d084, #00b4d8);
+      color: #0a0f1e;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all .2s;
+    }
+
+    .chat-send:hover {
+      transform: scale(1.05);
+    }
+
+    .voice-record-area {
+      display: none;
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .voice-record-area.show {
+      display: block;
+    }
+
+    .voice-record-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #00d084, #00b4d8);
+      color: #0a0f1e;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: all .2s;
+    }
+
+    .voice-record-btn:active {
+      transform: scale(.97);
+      background: linear-gradient(135deg, #00b4d8, #00d084);
+    }
+
+    .voice-record-btn.recording {
+      background: linear-gradient(135deg, #ef4444, #f87171);
+      animation: rec-pulse 1s infinite;
+    }
+
+    @keyframes rec-pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, .4);
+      }
+
+      50% {
+        box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+      }
+    }
+
+    .voice-timer {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 6px;
+    }
+
+    .voice-wave {
+      display: flex;
+      justify-content: center;
+      gap: 2px;
+      align-items: center;
+      height: 24px;
+      margin-top: 6px;
+    }
+
+    .voice-wave .vbar {
+      width: 3px;
+      background: #00d084;
+      border-radius: 2px;
+      transition: height .1s;
+    }
+
+    .voice-cancel-hint {
+      font-size: 10px;
+      color: #ef4444;
+      margin-top: 4px;
+      display: none;
+    }
+
+    /* ==================== 模态框 ==================== */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, .7);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+
+    .modal-bg.show {
+      display: flex;
+    }
+
+    .modal {
+      background: rgba(20, 30, 50, .96);
+      border: 1px solid rgba(0, 208, 132, .2);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 500px;
+      width: 92%;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #00d084;
+    }
+
+    .modal-x {
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 22px;
+      cursor: pointer;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-x:hover {
+      background: rgba(239, 68, 68, .1);
+      color: #ef4444;
+    }
+
+    /* ==================== 空状态 ==================== */
+    .empty {
+      text-align: center;
+      color: #64748b;
+      padding: 60px 20px;
+    }
+
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    /* ==================== 响应式 ==================== */
+    @media(max-width:768px) {
+      .sidebar {
+        position: fixed;
+        left: -300px;
+        height: 100vh;
+        z-index: 100;
+        transition: left .3s;
+      }
+
+      .sidebar.show {
+        left: 0;
+      }
+
+      .chat-panel {
+        width: calc(100% - 30px);
+        right: 15px;
+        bottom: 15px;
+      }
+
+      .model-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <!-- ==================== 侧边栏 ==================== -->
+    <div class="sidebar" id="sidebar">
+      <div class="cat-section">
+        <div class="sec-head">
+          <span class="sec-title">📂 智能体分类</span>
+          <button class="btn-sm" onclick="open_cat_modal()">+ 新建</button>
+        </div>
+        <div class="cat-list" id="cat_list"></div>
+      </div>
+      <div class="agent-section">
+        <div class="sec-head">
+          <span class="sec-title">🤖 智能体列表</span>
+          <div style="display:flex;gap:5px;">
+            <button class="btn-sm" onclick="open_agent_modal()">+ 新建</button>
+            <button class="btn-sm" style="background:rgba(0,208,132,.15);color:#00d084;"
+              onclick="export_data()">导出</button>
+            <button class="btn-sm" style="background:rgba(0,208,132,.15);color:#00d084;"
+              onclick="document.getElementById('import_f').click()">导入</button>
+            <input type="file" id="import_f" accept=".json" style="display:none" onchange="import_data(event)">
+          </div>
+        </div>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="agent-search" id="agent_search" placeholder="搜索智能体..." oninput="render_agents()">
+        </div>
+        <div class="list-toolbar">
+          <label style="font-size:11px;color:#64748b;display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" id="select_all_cb" onchange="toggle_select_all()" style="accent-color:#00d084;"> 全选
+          </label>
+          <div class="batch-bar" id="batch_bar">
+            <span class="batch-count" id="batch_count">0 选中</span>
+            <button class="btn-sm" style="background:rgba(239,68,68,.15);color:#ef4444;font-size:10px;padding:3px 8px;"
+              onclick="batch_delete()">批量删除</button>
+            <select class="fi" style="width:auto;padding:3px 8px;font-size:10px;" id="batch_move_select"
+              onchange="batch_move()"></select>
+          </div>
+        </div>
+        <div class="agent-list" id="agent_list"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 主区域 ==================== -->
+    <div class="main">
+      <div class="main-header">
+        <h2 class="main-title" id="main_title">🤖 选择一个智能体</h2>
+        <div class="header-btns">
+          <button class="hdr-btn primary" onclick="toggle_chat()">💬 对话</button>
+          <a href="index.html" class="hdr-btn ghost">← 返回</a>
+        </div>
+      </div>
+      <div class="tabs" id="tabs_bar">
+        <button class="tab active" onclick="switch_tab('config')">⚙️ 配置</button>
+        <button class="tab" onclick="switch_tab('prompt')">📝 提示词</button>
+        <button class="tab" onclick="switch_tab('kb')">📚 知识库</button>
+        <button class="tab" onclick="switch_tab('training')">🧠 训练</button>
+        <button class="tab" onclick="switch_tab('models')">🔌 模型</button>
+        <button class="tab" onclick="switch_tab('logs')">📋 日志</button>
+      </div>
+      <div class="content">
+        <div class="panel active" id="panel_config"></div>
+        <div class="panel" id="panel_prompt"></div>
+        <div class="panel" id="panel_kb"></div>
+        <div class="panel" id="panel_training"></div>
+        <div class="panel" id="panel_models"></div>
+        <div class="panel" id="panel_logs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 分类模态框 ==================== -->
+  <div class="modal-bg" id="cat_modal">
+    <div class="modal">
+      <div class="modal-head"><span class="modal-title" id="cat_modal_title">新建分类</span><button class="modal-x"
+          onclick="close_m('cat_modal')">&times;</button></div>
+      <form onsubmit="save_cat(event)">
+        <div class="fg"><label class="fl">分类名称 *</label><input class="fi" id="cat_name_i" required></div>
+        <div class="fg"><label class="fl">图标</label><input class="fi" id="cat_icon_i" value="📁"></div>
+        <div class="form-actions"><button type="button" class="btn-cancel"
+            onclick="close_m('cat_modal')">取消</button><button type="submit" class="btn-save">保存</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 智能体模态框 ==================== -->
+  <div class="modal-bg" id="agent_modal">
+    <div class="modal">
+      <div class="modal-head"><span class="modal-title" id="agent_modal_title">新建智能体</span><button class="modal-x"
+          onclick="close_m('agent_modal')">&times;</button></div>
+      <form onsubmit="save_agent(event)">
+        <div class="fg"><label class="fl">名称 *</label><input class="fi" id="ag_name_i" required></div>
+        <div class="fr">
+          <div class="fg"><label class="fl">图标</label><input class="fi" id="ag_icon_i" value="🤖"></div>
+          <div class="fg"><label class="fl">分类</label><select class="fi" id="ag_cat_i"></select></div>
+        </div>
+        <div class="fg"><label class="fl">描述</label><textarea class="fi ft" id="ag_desc_i"></textarea></div>
+        <div class="fg"><label class="fl">绑定模型</label><select class="fi" id="ag_model_i"></select></div>
+        <div class="form-actions"><button type="button" class="btn-cancel"
+            onclick="close_m('agent_modal')">取消</button><button type="submit" class="btn-save">保存</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 模型模态框 ==================== -->
+  <div class="modal-bg" id="model_modal">
+    <div class="modal">
+      <div class="modal-head"><span class="modal-title" id="model_modal_title">添加模型</span><button class="modal-x"
+          onclick="close_m('model_modal')">&times;</button></div>
+      <form onsubmit="save_model(event)">
+        <div class="fr">
+          <div class="fg"><label class="fl">模型类型</label><select class="fi" id="md_type_i"
+              onchange="toggle_model_fields()">
+              <option value="cloud">☁️ 云端API</option>
+              <option value="local">🖥️ 本地模型</option>
+            </select></div>
+          <div class="fg"><label class="fl">名称 *</label><input class="fi" id="md_name_i" required></div>
+        </div>
+        <div class="fg"><label class="fl">图标</label><input class="fi" id="md_icon_i" value="🤖"></div>
+        <div id="cloud_fields">
+          <div class="fg"><label class="fl">API Key</label><input class="fi" id="md_key_i" type="password"></div>
+          <div class="fg"><label class="fl">Endpoint</label><input class="fi" id="md_endpoint_i"
+              placeholder="https://api.example.com/v1"></div>
+          <div class="fg"><label class="fl">模型ID</label><input class="fi" id="md_model_id_i" placeholder="gpt-4o"></div>
+        </div>
+        <div id="local_fields" style="display:none;">
+          <div class="fg"><label class="fl">地址</label><input class="fi" id="md_addr_i" placeholder="127.0.0.1"></div>
+          <div class="fg"><label class="fl">端口</label><input class="fi" id="md_port_i" placeholder="11434"></div>
+        </div>
+        <div class="form-actions"><button type="button" class="btn-cancel"
+            onclick="close_m('model_modal')">取消</button><button type="submit" class="btn-save">保存</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 聊天面板 ==================== -->
+  <div class="chat-panel" id="chat_panel">
+    <div class="chat-head">
+      <span class="chat-title" id="chat_agent_name">💬 智能体对话</span>
+      <button class="chat-close" onclick="toggle_chat()">&times;</button>
+    </div>
+    <div class="chat-msgs" id="chat_msgs"></div>
+    <div class="chat-input-area">
+      <button class="chat-mode-btn" id="chat_mode_btn" onclick="toggle_chat_mode()" title="切换语音/文字">🎤</button>
+      <div id="text_input_wrap" style="flex:1;display:flex;gap:8px;align-items:flex-end;">
+        <textarea class="chat-text-input" id="chat_input" rows="1" placeholder="输入消息..."
+          onkeydown="on_chat_key(event)"></textarea>
+        <button class="chat-send" onclick="send_msg()">➤</button>
+      </div>
+      <div class="voice-record-area" id="voice_area">
+        <button class="voice-record-btn" id="voice_rec_btn" onmousedown="start_record(event)"
+          onmouseup="stop_record(event)" ontouchstart="start_record(event)" ontouchend="stop_record(event)"
+          onmousemove="check_cancel(event)" ontouchmove="check_cancel(event)">
+          按住说话
+        </button>
+        <div class="voice-wave" id="voice_wave"></div>
+        <div class="voice-timer" id="voice_timer"></div>
+        <div class="voice-cancel-hint" id="voice_cancel">↑ 上滑取消</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================================================================
+    // 数据
+    // ================================================================
+
+    let categories = [
+      { id: 'cat_1', name: '客服智能体', icon: '💬', order: 0 },
+      { id: 'cat_2', name: '写作助手', icon: '✍️', order: 1 },
+      { id: 'cat_3', name: '数据分析', icon: '📊', order: 2 },
+      { id: 'cat_4', name: '编程助手', icon: '💻', order: 3 }
+    ];
+
+    // 30+ 预置模型
+    let models = [
+      { id: 'm1', name: '豆包', icon: '🫘', type: 'cloud', endpoint: 'https://api.doubao.com/v1', key: '', model_id: 'doubao-pro', status: 'online' },
+      { id: 'm2', name: 'DeepSeek', icon: '🔍', type: 'cloud', endpoint: 'https://api.deepseek.com/v1', key: '', model_id: 'deepseek-chat', status: 'online' },
+      { id: 'm3', name: 'ChatGPT', icon: '💚', type: 'cloud', endpoint: 'https://api.openai.com/v1', key: '', model_id: 'gpt-4o', status: 'online' },
+      { id: 'm4', name: 'Claude', icon: '🟠', type: 'cloud', endpoint: 'https://api.anthropic.com/v1', key: '', model_id: 'claude-3.5-sonnet', status: 'online' },
+      { id: 'm5', name: 'Gemini', icon: '💎', type: 'cloud', endpoint: 'https://generativelanguage.googleapis.com', key: '', model_id: 'gemini-1.5-pro', status: 'online' },
+      { id: 'm6', name: '文心一言', icon: '📖', type: 'cloud', endpoint: 'https://aip.baidubce.com', key: '', model_id: 'ernie-4.0', status: 'online' },
+      { id: 'm7', name: '讯飞星火', icon: '✨', type: 'cloud', endpoint: 'https://spark-api.xf-yun.com', key: '', model_id: 'spark-v3.5', status: 'online' },
+      { id: 'm8', name: '智谱GLM', icon: '🧠', type: 'cloud', endpoint: 'https://open.bigmodel.cn/api', key: '', model_id: 'glm-4', status: 'online' },
+      { id: 'm9', name: '通义千问', icon: '🌐', type: 'cloud', endpoint: 'https://dashscope.aliyuncs.com', key: '', model_id: 'qwen-max', status: 'online' },
+      { id: 'm10', name: '百川', icon: '🌊', type: 'cloud', endpoint: 'https://api.baichuan-ai.com', key: '', model_id: 'baichuan-4', status: 'online' },
+      { id: 'm11', name: '月之暗面', icon: '🌙', type: 'cloud', endpoint: 'https://api.moonshot.cn', key: '', model_id: 'moonshot-v1-128k', status: 'online' },
+      { id: 'm12', name: 'Groq', icon: '⚡', type: 'cloud', endpoint: 'https://api.groq.com', key: '', model_id: 'llama-3.1-70b', status: 'online' },
+      { id: 'm13', name: 'Llama 3', icon: '🦙', type: 'local', addr: '127.0.0.1', port: '11434', status: 'offline' },
+      { id: 'm14', name: 'Mistral', icon: '🌀', type: 'cloud', endpoint: 'https://api.mistral.ai', key: '', model_id: 'mistral-large', status: 'online' },
+      { id: 'm15', name: 'Cohere', icon: '🔗', type: 'cloud', endpoint: 'https://api.cohere.ai', key: '', model_id: 'command-r-plus', status: 'online' },
+      { id: 'm16', name: 'Perplexity', icon: '🔎', type: 'cloud', endpoint: 'https://api.perplexity.ai', key: '', model_id: 'pplx-70b-online', status: 'online' },
+      { id: 'm17', name: '腾讯混元', icon: '🐧', type: 'cloud', endpoint: 'https://hunyuan.tencentcloudapi.com', key: '', model_id: 'hunyuan-pro', status: 'online' },
+      { id: 'm18', name: '百度千帆', icon: '🚢', type: 'cloud', endpoint: 'https://qianfan.baidubce.com', key: '', model_id: 'ernie-3.5', status: 'online' },
+      { id: 'm19', name: '阿里云百炼', icon: '🔥', type: 'cloud', endpoint: 'https://bailian.aliyuncs.com', key: '', model_id: 'bailian-v1', status: 'online' },
+      { id: 'm20', name: '金山云', icon: '☁️', type: 'cloud', endpoint: 'https://api.ksyun.com', key: '', model_id: 'kingsoft-ai', status: 'online' },
+      { id: 'm21', name: '360智脑', icon: '🛡️', type: 'cloud', endpoint: 'https://api.360.cn', key: '', model_id: '360gpt-pro', status: 'online' },
+      { id: 'm22', name: '字节云雀', icon: '🐦', type: 'cloud', endpoint: 'https://api.volcengine.com', key: '', model_id: 'skylark-pro', status: 'online' },
+      { id: 'm23', name: '京东言犀', icon: '🐕', type: 'cloud', endpoint: 'https://api.jdcloud.com', key: '', model_id: 'yanxi-v1', status: 'online' },
+      { id: 'm24', name: '小米小爱', icon: '📱', type: 'cloud', endpoint: 'https://api.ai.xiaomi.com', key: '', model_id: 'xiaoai-v1', status: 'online' },
+      { id: 'm25', name: '华为盘古', icon: '🏔️', type: 'cloud', endpoint: 'https://api.huaweicloud.com', key: '', model_id: 'pangu-v3', status: 'online' },
+      { id: 'm26', name: '联想LeAI', icon: '💻', type: 'cloud', endpoint: 'https://api.lenovo.com', key: '', model_id: 'leai-v1', status: 'online' },
+      { id: 'm27', name: '达摩院', icon: '🏛️', type: 'cloud', endpoint: 'https://damo.alibaba.com', key: '', model_id: 'damo-nlp', status: 'online' },
+      { id: 'm28', name: '第四范式', icon: '4️⃣', type: 'cloud', endpoint: 'https://api.4paradigm.com', key: '', model_id: 'sage-v1', status: 'online' },
+      { id: 'm29', name: '昆仑万维', icon: '🌋', type: 'cloud', endpoint: 'https://api.kunlun.com', key: '', model_id: 'skywork-v1', status: 'online' },
+      { id: 'm30', name: '阶跃星辰', icon: '🪜', type: 'cloud', endpoint: 'https://api.stepfun.com', key: '', model_id: 'step-1-200k', status: 'online' },
+      { id: 'm31', name: 'MiniMax', icon: '🔶', type: 'cloud', endpoint: 'https://api.minimax.chat', key: '', model_id: 'abab6-chat', status: 'online' },
+      { id: 'm32', name: 'Zhipu AI', icon: '🧩', type: 'cloud', endpoint: 'https://open.bigmodel.cn', key: '', model_id: 'glm-4-flash', status: 'online' }
+    ];
+
+    let agents = [
+      { id: 'a1', name: '客服小助手', icon: '💬', desc: '自动回复客户常见问题', cat: 'cat_1', status: 'running', model: 'm2', prompt: '你是一个专业的客服人员，回答要简洁礼貌。', prompt_history: [{ text: '你是客服', time: '01-15 09:00' }], kb: ['kb1'], corpus: [{ q: '退货流程', a: '请在订单详情中点击申请退货' }, { q: '发货时间', a: '付款后48小时内发货' }], train_logs: [{ msg: '自动学习完成：12条知识', type: 'success', time: '01-20 10:00' }, { msg: '手动训练：添加5条语料', type: 'success', time: '01-21 14:00' }], answer_logs: [{ q: '怎么退货', a: '您可以在订单详情页面点击申请退货按钮。', time: '01-22 09:30' }, { q: '多久发货', a: '付款后48小时内为您安排发货。', time: '01-22 10:15' }], style: { formality: 7, creativity: 3, professionalism: 8, detail: 6 } },
+      { id: 'a2', name: '文案大师', icon: '✍️', desc: '生成各类营销文案', cat: 'cat_2', status: 'stopped', model: 'm3', prompt: '你是一个资深文案专家。', prompt_history: [], kb: [], corpus: [], train_logs: [], answer_logs: [], style: { formality: 5, creativity: 9, professionalism: 6, detail: 7 } },
+      { id: 'a3', name: '数据分析师', icon: '📊', desc: '分析数据并生成报告', cat: 'cat_3', status: 'training', model: 'm9', prompt: '你是一个数据分析师，擅长用数据说话。', prompt_history: [], kb: [], corpus: [], train_logs: [], answer_logs: [], style: { formality: 8, creativity: 4, professionalism: 9, detail: 9 } },
+      { id: 'a4', name: '代码审查官', icon: '🔍', desc: '审查代码质量并提建议', cat: 'cat_4', status: 'running', model: 'm4', prompt: '你是一个高级代码审查专家。', prompt_history: [], kb: [], corpus: [], train_logs: [], answer_logs: [], style: { formality: 6, creativity: 5, professionalism: 9, detail: 8 } }
+    ];
+
+    let knowledge_bases = [
+      { id: 'kb1', name: '客服FAQ文档', count: 128 },
+      { id: 'kb2', name: '产品说明书', count: 56 },
+      { id: 'kb3', name: '技术文档库', count: 340 },
+      { id: 'kb4', name: '营销素材库', count: 89 }
+    ];
+
+    let cur_agent = null;
+    let cur_tab = 'config';
+    let collapsed = [];
+    let selected = new Set();
+    let edit_cat_id = null;
+    let edit_agent_id = null;
+    let edit_model_id = null;
+    let chat_mode = 'text'; // text | voice
+    let is_recording = false;
+    let rec_start_y = 0;
+    let rec_timer = null;
+    let rec_seconds = 0;
+    let chat_messages = [];
+
+    // ================================================================
+    // 工具
+    // ================================================================
+    function gid() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 6); }
+    function close_m(id) { document.getElementById(id).classList.remove('show'); }
+    function open_m(id) { document.getElementById(id).classList.add('show'); }
+
+    // ================================================================
+    // 渲染：分类
+    // ================================================================
+    function render_cats() {
+      const c = document.getElementById('cat_list');
+      c.innerHTML = '';
+      const sorted = [...categories].sort((a, b) => a.order - b.order);
+      sorted.forEach((cat, idx) => {
+        const count = agents.filter(a => a.cat === cat.id).length;
+        const col = collapsed.includes(cat.id);
+        const el = document.createElement('div');
+        el.className = 'cat-item';
+        el.draggable = true;
+        el.dataset.catId = cat.id;
+        el.addEventListener('dragstart', e => { e.dataTransfer.setData('cat-id', cat.id); });
+        el.addEventListener('dragover', e => { e.preventDefault(); el.querySelector('.cat-head').classList.add('drag-over'); });
+        el.addEventListener('dragleave', () => { el.querySelector('.cat-head').classList.remove('drag-over'); });
+        el.addEventListener('drop', e => { e.preventDefault(); el.querySelector('.cat-head').classList.remove('drag-over'); const from = e.dataTransfer.getData('cat-id'); if (from && from !== cat.id) swap_cat(from, cat.id); });
+        el.innerHTML = `
+            <div class="cat-head ${cur_agent && agents.find(a => a.id === cur_agent)?.cat === cat.id ? 'active' : ''}" onclick="toggle_cat('${cat.id}',event)">
+                <span class="cat-arrow ${col ? 'collapsed' : ''}">▼</span>
+                <span class="cat-name">${cat.icon} ${cat.name}</span>
+                <span class="cat-count">${count}</span>
+                <div class="cat-btns">
+                    <button class="cat-btn" onclick="edit_cat('${cat.id}',event)">✏️</button>
+                    <button class="cat-btn" onclick="del_cat('${cat.id}',event)">🗑️</button>
+                </div>
+            </div>
+            <div class="cat-children ${col ? '' : 'show'}" id="cat_ch_${cat.id}"></div>`;
+        c.appendChild(el);
+        const ch = el.querySelector(`#cat_ch_${cat.id}`);
+        agents.filter(a => a.cat === cat.id).forEach(a => {
+          const d = document.createElement('div');
+          d.className = `cat-agent ${cur_agent === a.id ? 'active' : ''}`;
+          d.textContent = `${a.icon} ${a.name}`;
+          d.onclick = () => select_agent(a.id);
+          ch.appendChild(d);
+        });
+      });
+      fill_cat_selects();
+    }
+    function toggle_cat(id, e) { if (e.target.closest('.cat-btns')) return; const i = collapsed.indexOf(id); if (i > -1) collapsed.splice(i, 1); else collapsed.push(id); render_cats(); }
+    function swap_cat(from_id, to_id) { const a = categories.find(c => c.id === from_id), b = categories.find(c => c.id === to_id); if (!a || !b) return; const t = a.order; a.order = b.order; b.order = t; render_cats(); }
+    function fill_cat_selects() {
+      ['ag_cat_i', 'batch_move_select'].forEach(sid => {
+        const s = document.getElementById(sid); if (!s) return;
+        s.innerHTML = sid === 'batch_move_select' ? '<option value="">移动到分类...</option>' : '';
+        categories.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.icon} ${c.name}`; s.appendChild(o); });
+      });
+    }
+
+    // ================================================================
+    // 渲染：智能体列表
+    // ================================================================
+    function render_agents() {
+      const c = document.getElementById('agent_list');
+      const q = (document.getElementById('agent_search')?.value || '').trim().toLowerCase();
+      c.innerHTML = '';
+      let list = agents;
+      if (q) list = agents.filter(a => a.name.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q));
+      if (list.length === 0) { c.innerHTML = '<div class="empty"><div class="empty-icon">🤖</div>暂无智能体</div>'; return; }
+      list.forEach(a => {
+        const st = a.status === 'running' ? 'status-running' : a.status === 'training' ? 'status-training' : 'status-stopped';
+        const st_text = a.status === 'running' ? '🟢 运行' : a.status === 'training' ? '🟡 训练' : '⚪ 停止';
+        const name_html = q ? highlight(a.name, q) : a.name;
+        const is_sel = selected.has(a.id);
+        const card = document.createElement('div');
+        card.className = `agent-card ${cur_agent === a.id ? 'active' : ''} ${is_sel ? 'selected' : ''}`;
+        card.innerHTML = `
+            <div class="card-top">
+                <input type="checkbox" class="card-check" ${is_sel ? 'checked' : ''} onclick="toggle_sel('${a.id}',event)">
+                <div class="card-icon">${a.icon}</div>
+                <div class="card-info">
+                    <div class="card-name">${name_html}</div>
+                    <div class="card-desc">${a.desc}</div>
+                </div>
+                <span class="card-status ${st}">${st_text}</span>
+            </div>
+            <div class="card-actions">
+                <button class="card-act run" onclick="toggle_status('${a.id}',event)">${a.status === 'running' ? '⏹ 停止' : '▶ 运行'}</button>
+                <button class="card-act edit" onclick="edit_agent('${a.id}',event)">✏️ 编辑</button>
+                <button class="card-act train" onclick="start_training('${a.id}',event)">🧠 训练</button>
+                <button class="card-act del" onclick="del_agent('${a.id}',event)">🗑️</button>
+            </div>`;
+        card.addEventListener('click', e => { if (!e.target.closest('.card-act') && !e.target.closest('.card-check')) select_agent(a.id); });
+        c.appendChild(card);
+      });
+      update_batch();
+    }
+    function highlight(text, q) { const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'); return text.replace(re, '<span class="highlight">$1</span>'); }
+    function toggle_sel(id, e) { e.stopPropagation(); if (selected.has(id)) selected.delete(id); else selected.add(id); render_agents(); }
+    function toggle_select_all() { const cb = document.getElementById('select_all_cb'); if (cb.checked) agents.forEach(a => selected.add(a.id)); else selected.clear(); render_agents(); }
+    function update_batch() { const bar = document.getElementById('batch_bar'); const cnt = document.getElementById('batch_count'); if (selected.size > 0) { bar.classList.add('show'); cnt.textContent = selected.size + ' 选中'; } else { bar.classList.remove('show'); } }
+    function batch_delete() { if (!selected.size) return; if (!confirm(`确定删除 ${selected.size} 个智能体？`)) return; agents = agents.filter(a => !selected.has(a.id)); if (selected.has(cur_agent)) cur_agent = null; selected.clear(); render_all(); }
+    function batch_move() { const sel = document.getElementById('batch_move_select'); const cat_id = sel.value; if (!cat_id || !selected.size) return; agents.forEach(a => { if (selected.has(a.id)) a.cat = cat_id; }); sel.value = ''; render_all(); }
+
+    // ================================================================
+    // 选择智能体
+    // ================================================================
+    function select_agent(id) {
+      cur_agent = id;
+      const a = agents.find(x => x.id === id);
+      document.getElementById('main_title').textContent = `${a.icon} ${a.name}`;
+      render_agents(); render_cats(); render_tab();
+    }
+
+    // ================================================================
+    // 标签页切换
+    // ================================================================
+    function switch_tab(t) {
+      cur_tab = t;
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+      const tabs = ['config', 'prompt', 'kb', 'training', 'models', 'logs'];
+      const idx = tabs.indexOf(t);
+      document.querySelectorAll('.tab')[idx]?.classList.add('active');
+      document.getElementById(`panel_${t}`).classList.add('active');
+      render_tab();
+    }
+    function render_tab() {
+      switch (cur_tab) {
+        case 'config': render_config(); break;
+        case 'prompt': render_prompt(); break;
+        case 'kb': render_kb(); break;
+        case 'training': render_training(); break;
+        case 'models': render_models(); break;
+        case 'logs': render_logs_panel(); break;
+      }
+    }
+
+    // ================================================================
+    // 配置面板
+    // ================================================================
+    function render_config() {
+      const p = document.getElementById('panel_config');
+      if (!cur_agent) { p.innerHTML = '<div class="empty"><div class="empty-icon">⚙️</div>选择智能体查看配置</div>'; return; }
+      const a = agents.find(x => x.id === cur_agent);
+      const m = models.find(x => x.id === a.model);
+      let model_opts = models.map(md => `<option value="${md.id}" ${a.model === md.id ? 'selected' : ''}>${md.icon} ${md.name}</option>`).join('');
+      p.innerHTML = `
+        <div class="config-section"><div class="config-title">🤖 基本信息</div>
+            <div class="fr"><div class="fg"><label class="fl">名称</label><input class="fi" id="cfg_name" value="${a.name}"></div><div class="fg"><label class="fl">图标</label><input class="fi" id="cfg_icon" value="${a.icon}"></div></div>
+            <div class="fg"><label class="fl">描述</label><textarea class="fi ft" id="cfg_desc">${a.desc}</textarea></div>
+        </div>
+        <div class="config-section"><div class="config-title">🔌 绑定模型</div>
+            <div class="fr"><div class="fg"><label class="fl">当前模型</label><select class="fi" id="cfg_model">${model_opts}</select></div>
+            <div class="fg"><label class="fl">模型状态</label><div style="padding:9px 12px;font-size:12px;">${m ? `${m.icon} ${m.name} - <span style="color:#00d084;">已连接</span>` : '未绑定'}</div></div></div>
+        </div>
+        <div class="config-section"><div class="config-title">📊 运行状态</div>
+            <div style="display:flex;gap:20px;font-size:13px;">
+                <div>状态：<span style="color:${a.status === 'running' ? '#00d084' : a.status === 'training' ? '#fbbf24' : '#94a3b8'}">${a.status === 'running' ? '运行中' : a.status === 'training' ? '训练中' : '已停止'}</span></div>
+                <div>语料：${(a.corpus || []).length} 条</div>
+                <div>对话日志：${(a.answer_logs || []).length} 条</div>
+            </div>
+        </div>
+        <div class="form-actions"><button class="btn-save" onclick="save_config()">💾 保存配置</button></div>`;
+    }
+    function save_config() {
+      if (!cur_agent) return;
+      const a = agents.find(x => x.id === cur_agent);
+      a.name = document.getElementById('cfg_name').value;
+      a.icon = document.getElementById('cfg_icon').value;
+      a.desc = document.getElementById('cfg_desc').value;
+      a.model = document.getElementById('cfg_model').value;
+      document.getElementById('main_title').textContent = `${a.icon} ${a.name}`;
+      render_agents(); render_cats(); alert('配置已保存！');
+    }
+
+    // ================================================================
+    // 提示词面板
+    // ================================================================
+    function render_prompt() {
+      const p = document.getElementById('panel_prompt');
+      if (!cur_agent) { p.innerHTML = '<div class="empty"><div class="empty-icon">📝</div>选择智能体编辑提示词</div>'; return; }
+      const a = agents.find(x => x.id === cur_agent);
+      let history = '';
+      (a.prompt_history || []).forEach((h, i) => {
+        history += `<div class="prompt-record" onclick="restore_prompt(${i})"><span>${h.text.substring(0, 50)}...</span><span style="color:#475569;">${h.time}</span></div>`;
+      });
+      p.innerHTML = `
+        <div class="config-section"><div class="config-title">📝 系统提示词</div>
+            <textarea class="prompt-editor" id="prompt_text">${a.prompt || ''}</textarea>
+            <div class="form-actions" style="margin-top:12px;"><button class="btn-save" onclick="save_prompt()">💾 保存提示词</button></div>
+        </div>
+        <div class="config-section"><div class="config-title">📜 历史记录</div>
+            <div class="prompt-history">${history || '<div style="color:#64748b;font-size:12px;">暂无历史记录</div>'}</div>
+        </div>`;
+    }
+    function save_prompt() {
+      if (!cur_agent) return;
+      const a = agents.find(x => x.id === cur_agent);
+      const text = document.getElementById('prompt_text').value;
+      if (a.prompt !== text) {
+        if (!a.prompt_history) a.prompt_history = [];
+        a.prompt_history.unshift({ text: a.prompt || '', time: new Date().toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) });
+        if (a.prompt_history.length > 20) a.prompt_history.pop();
+      }
+      a.prompt = text;
+      alert('提示词已保存！'); render_prompt();
+    }
+    function restore_prompt(idx) {
+      if (!cur_agent) return;
+      const a = agents.find(x => x.id === cur_agent);
+      const h = a.prompt_history[idx];
+      if (h && confirm('恢复此提示词？')) document.getElementById('prompt_text').value = h.text;
+    }
+
+    // ================================================================
+    // 知识库关联
+    // ================================================================
+    function render_kb() {
+      const p = document.getElementById('panel_kb');
+      if (!cur_agent) { p.innerHTML = '<div class="empty"><div class="empty-icon">📚</div>选择智能体关联知识库</div>'; return; }
+      const a = agents.find(x => x.id === cur_agent);
+      let items = knowledge_bases.map(kb => {
+        const bound = (a.kb || []).includes(kb.id);
+        return `<div class="kb-item"><input type="checkbox" ${bound ? 'checked' : ''} onchange="toggle_kb('${kb.id}',this.checked)"><span class="kb-name">${kb.name}</span><span class="kb-count">${kb.count} 条</span></div>`;
+      }).join('');
+      p.innerHTML = `<div class="config-section"><div class="config-title">📚 关联知识库</div><div class="kb-list">${items}</div></div>`;
+    }
+    function toggle_kb(kb_id, checked) {
+      if (!cur_agent) return;
+      const a = agents.find(x => x.id === cur_agent);
+      if (!a.kb) a.kb = [];
+      if (checked && !a.kb.includes(kb_id)) a.kb.push(kb_id);
+      if (!checked) a.kb = a.kb.filter(k => k !== kb_id);
+    }
+
+    // ================================================================
+    // 训练面板
+    // ================================================================
+    let train_sub = 'auto';
+    function render_training() {
+      const p = document.getElementById('panel_training');
+      if (!cur_agent) { p.innerHTML = '<div class="empty"><div class="empty-icon">🧠</div>选择智能体进行训练</div>'; return; }
+      const a = agents.find(x => x.id === cur_agent);
+      const st = a.style || { formality: 5, creativity: 5, professionalism: 5, detail: 5 };
+      let corpus_html = (a.corpus || []).map((c, i) => `<div class="corpus-item"><div class="corpus-q">Q: ${c.q}</div><div class="corpus-a">A: ${c.a}</div><button class="corpus-del" onclick="del_corpus(${i})">✕</button></div>`).join('');
+      let logs_html = (a.train_logs || []).map(l => `<div class="train-log ${l.type === 'success' ? '' : 'warn'}">${l.msg} <span style="float:right;color:#475569;">${l.time}</span></div>`).join('');
+
+      p.innerHTML = `
+        <div class="train-tabs">
+            <button class="train-tab ${train_sub === 'auto' ? 'active' : ''}" onclick="train_sub='auto';render_training()">🤖 自动训练</button>
+            <button class="train-tab ${train_sub === 'manual' ? 'active' : ''}" onclick="train_sub='manual';render_training()">✏️ 手动训练</button>
+            <button class="train-tab ${train_sub === 'style' ? 'active' : ''}" onclick="train_sub='style';render_training()">🎨 风格设置</button>
+            <button class="train-tab ${train_sub === 'record' ? 'active' : ''}" onclick="train_sub='record';render_training()">📋 训练记录</button>
+        </div>
+
+        <div class="train-panel ${train_sub === 'auto' ? 'active' : ''}">
+            <div class="config-section"><div class="config-title">🤖 自动训练</div>
+                <p style="font-size:12px;color:#94a3b8;margin-bottom:14px;">系统会自动学习对话记录、知识库内容和提示词，持续优化回答质量。</p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button class="btn-save" onclick="auto_train('dialog')">📝 学习对话记录</button>
+                    <button class="btn-save" onclick="auto_train('kb')">📚 学习知识库</button>
+                    <button class="btn-save" onclick="auto_train('prompt')">💡 优化提示词</button>
+                    <button class="btn-save" onclick="auto_train('all')">🚀 全面训练</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="train-panel ${train_sub === 'manual' ? 'active' : ''}">
+            <div class="config-section"><div class="config-title">✏️ 手动添加语料</div>
+                <div class="fr"><div class="fg"><label class="fl">问题</label><input class="fi" id="corpus_q" placeholder="用户可能问的问题"></div><div class="fg"><label class="fl">回答</label><input class="fi" id="corpus_a" placeholder="期望的标准回答"></div></div>
+                <button class="btn-save" style="margin-top:8px;" onclick="add_corpus()">➕ 添加语料</button>
+            </div>
+            <div class="config-section"><div class="config-title">📋 已有语料 (${(a.corpus || []).length}条)</div>
+                ${corpus_html || '<div style="color:#64748b;font-size:12px;">暂无语料</div>'}
+            </div>
+        </div>
+
+        <div class="train-panel ${train_sub === 'style' ? 'active' : ''}">
+            <div class="config-section"><div class="config-title">🎨 回答风格设置</div>
+                <div class="slider-row"><span class="slider-label">正式度</span><input type="range" class="slider-input" min="1" max="10" value="${st.formality}" oninput="update_style('formality',this.value)"><span class="slider-value" id="sv_formality">${st.formality}</span></div>
+                <div class="slider-row"><span class="slider-label">创造力</span><input type="range" class="slider-input" min="1" max="10" value="${st.creativity}" oninput="update_style('creativity',this.value)"><span class="slider-value" id="sv_creativity">${st.creativity}</span></div>
+                <div class="slider-row"><span class="slider-label">专业度</span><input type="range" class="slider-input" min="1" max="10" value="${st.professionalism}" oninput="update_style('professionalism',this.value)"><span class="slider-value" id="sv_professionalism">${st.professionalism}</span></div>
+                <div class="slider-row"><span class="slider-label">详细度</span><input type="range" class="slider-input" min="1" max="10" value="${st.detail}" oninput="update_style('detail',this.value)"><span class="slider-value" id="sv_detail">${st.detail}</span></div>
+                <p style="font-size:11px;color:#64748b;margin-top:10px;">训练效果：回答稳定、不跑偏、不编造、专业准确。</p>
+                <button class="btn-save" style="margin-top:10px;" onclick="save_style()">💾 保存风格</button>
+            </div>
+        </div>
+
+        <div class="train-panel ${train_sub === 'record' ? 'active' : ''}">
+            <div class="config-section"><div class="config-title">📋 训练记录</div>
+                ${logs_html || '<div style="color:#64748b;font-size:12px;">暂无训练记录</div>'}
+            </div>
+        </div>`;
+    }
+    function auto_train(type) {
+      if (!cur_agent) return;
+      const a = agents.find(x => x.id === cur_agent);
+      a.status = 'training'; render_agents();
+      const msgs = { 'dialog': '自动学习对话记录完成', 'kb': '自动学习知识库内容完成', 'prompt': '提示词自动优化完成', 'all': '全面训练完成：对话+知识库+提示词' };
+      if (!a.train_logs) a.train_logs = [];
+      setTimeout(() => {
+        a.train_logs.unshift({ msg: msgs[type] + ` (${Math.floor(Math.random() * 20 + 5)}条知识)`, type: 'success', time: new Date().toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) });
+        a.status = 'running'; render_agents(); render_training();
+      }, 2000);
+    }
+    function add_corpus() {
+      if (!cur_agent) return; const a = agents.find(x => x.id === cur_agent);
+      const q = document.getElementById('corpus_q').value.trim();
+      const ans = document.getElementById('corpus_a').value.trim();
+      if (!q || !ans) { alert('请输入问题和回答'); return; }
+      if (!a.corpus) a.corpus = [];
+      a.corpus.push({ q, a: ans });
+      if (!a.train_logs) a.train_logs = [];
+      a.train_logs.unshift({ msg: `手动添加语料：${q}`, type: 'success', time: new Date().toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) });
+      render_training();
+    }
+    function del_corpus(idx) { if (!cur_agent) return; const a = agents.find(x => x.id === cur_agent); a.corpus.splice(idx, 1); render_training(); }
+    function update_style(key, val) {
+      if (!cur_agent) return; const a = agents.find(x => x.id === cur_agent);
+      if (!a.style) a.style = { formality: 5, creativity: 5, professionalism: 5, detail: 5 };
+      a.style[key] = parseInt(val);
+      document.getElementById(`sv_${key}`).textContent = val;
+    }
+    function save_style() { alert('风格设置已保存！训练效果：回答稳定、不跑偏、不编造、专业准确。'); }
+    function start_training(id, e) { e.stopPropagation(); select_agent(id); train_sub = 'auto'; switch_tab('training'); }
+
+    // ================================================================
+    // 模型管理面板
+    // ================================================================
+    function render_models() {
+      const p = document.getElementById('panel_models');
+      let cards = models.map(m => {
+        const bound_agent = cur_agent ? agents.find(a => a.id === cur_agent) : null;
+        const is_bound = bound_agent && bound_agent.model === m.id;
+        return `
+        <div class="model-card" id="mc_${m.id}">
+            <div class="model-top">
+                <div class="model-icon ${m.type}">${m.icon}</div>
+                <div class="model-info"><div class="model-name">${m.name}</div><div class="model-type">${m.type === 'cloud' ? '☁️ 云端API' : '🖥️ 本地模型'}</div></div>
+                <span class="model-status ${m.status}">${m.status === 'online' ? '在线' : m.status === 'error' ? '错误' : '离线'}</span>
+            </div>
+            <div class="model-detail">${m.type === 'cloud' ? `${m.endpoint || ''} | ${m.model_id || ''}` : `${m.addr || ''}:${m.port || ''}`}</div>
+            <div class="model-actions">
+                <button class="model-btn test" onclick="test_model('${m.id}')">🔗 测试</button>
+                <button class="model-btn edit" onclick="edit_model('${m.id}')">✏️</button>
+                <button class="model-btn del" onclick="del_model('${m.id}')">🗑️</button>
+                ${cur_agent ? `<button class="model-btn bind" onclick="bind_model('${m.id}')">${is_bound ? '✅ 已绑定' : '📌 绑定'}</button>` : ''}
+            </div>
+            <div class="test-result" id="tr_${m.id}"></div>
+        </div>`;
+      }).join('');
+      p.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <div style="font-size:14px;font-weight:700;color:#00d084;">🔌 模型管理 (${models.length})</div>
+            <div style="display:flex;gap:8px;">
+                <button class="btn-save" onclick="open_model_modal()">+ 添加模型</button>
+            </div>
+        </div>
+        <div class="model-grid">${cards}</div>`;
+    }
+    function test_model(id) {
+      const m = models.find(x => x.id === id);
+      const el = document.getElementById(`tr_${id}`);
+      el.className = 'test-result show';
+      el.style.background = 'rgba(251,191,36,.1)'; el.style.color = '#fbbf24';
+      el.textContent = '⏳ 测试连接中...';
+      setTimeout(() => {
+        const latency = Math.floor(Math.random() * 300 + 50);
+        const ok = Math.random() > 0.15;
+        if (ok) {
+          m.status = 'online'; el.className = 'test-result show success'; el.textContent = `✅ 连接成功 | 延迟: ${latency}ms`;
+        } else { m.status = 'error'; el.className = 'test-result show fail'; el.textContent = `❌ 连接失败: Timeout`; }
+        render_models();
+      }, 1000 + Math.random() * 1000);
+    }
+    function bind_model(id) { if (!cur_agent) return; const a = agents.find(x => x.id === cur_agent); a.model = id; render_models(); }
+    function del_model(id) { if (!confirm('确定删除此模型？')) return; models = models.filter(m => m.id !== id); render_models(); }
+
+    // ================================================================
+    // 回答日志
+    // ================================================================
+    function render_logs_panel() {
+      const p = document.getElementById('panel_logs');
+      if (!cur_agent) { p.innerHTML = '<div class="empty"><div class="empty-icon">📋</div>选择智能体查看日志</div>'; return; }
+      const a = agents.find(x => x.id === cur_agent);
+      let items = (a.answer_logs || []).map(l => `<div class="log-item"><div class="log-q">Q: ${l.q}</div><div class="log-a">A: ${l.a}</div><div class="log-time">🕐 ${l.time}</div></div>`).join('');
+      p.innerHTML = `<div class="config-section"><div class="config-title">📋 回答日志 (${(a.answer_logs || []).length}条)</div>${items || '<div style="color:#64748b;font-size:12px;">暂无日志</div>'}</div>`;
+    }
+
+    // ================================================================
+    // 智能体状态
+    // ================================================================
+    function toggle_status(id, e) { e.stopPropagation(); const a = agents.find(x => x.id === id); a.status = a.status === 'running' ? 'stopped' : 'running'; render_agents(); }
+
+    // ================================================================
+    // 分类 CRUD
+    // ================================================================
+    function open_cat_modal() { edit_cat_id = null; document.getElementById('cat_modal_title').textContent = '新建分类'; document.getElementById('cat_name_i').value = ''; document.getElementById('cat_icon_i').value = '📁'; open_m('cat_modal'); }
+    function edit_cat(id, e) { e.stopPropagation(); edit_cat_id = id; const c = categories.find(x => x.id === id); document.getElementById('cat_modal_title').textContent = '编辑分类'; document.getElementById('cat_name_i').value = c.name; document.getElementById('cat_icon_i').value = c.icon; open_m('cat_modal'); }
+    function save_cat(e) {
+      e.preventDefault(); const name = document.getElementById('cat_name_i').value; const icon = document.getElementById('cat_icon_i').value;
+      if (edit_cat_id) { const c = categories.find(x => x.id === edit_cat_id); c.name = name; c.icon = icon; }
+      else { categories.push({ id: 'cat_' + gid(), name, icon, order: categories.length }); }
+      close_m('cat_modal'); render_all();
+    }
+    function del_cat(id, e) { e.stopPropagation(); if (!confirm('确定删除？')) return; const first = categories.find(c => c.id !== id); agents.forEach(a => { if (a.cat === id) a.cat = first?.id || ''; }); categories = categories.filter(c => c.id !== id); render_all(); }
+
+    // ================================================================
+    // 智能体 CRUD
+    // ================================================================
+    function open_agent_modal() { edit_agent_id = null; document.getElementById('agent_modal_title').textContent = '新建智能体'; document.getElementById('ag_name_i').value = ''; document.getElementById('ag_icon_i').value = '🤖'; document.getElementById('ag_desc_i').value = ''; fill_model_select(); open_m('agent_modal'); }
+    function edit_agent(id, e) { e.stopPropagation(); edit_agent_id = id; const a = agents.find(x => x.id === id); document.getElementById('agent_modal_title').textContent = '编辑智能体'; document.getElementById('ag_name_i').value = a.name; document.getElementById('ag_icon_i').value = a.icon; document.getElementById('ag_cat_i').value = a.cat; document.getElementById('ag_desc_i').value = a.desc; fill_model_select(); document.getElementById('ag_model_i').value = a.model || ''; open_m('agent_modal'); }
+    function fill_model_select() { const s = document.getElementById('ag_model_i'); s.innerHTML = '<option value="">不绑定</option>'; models.forEach(m => { s.innerHTML += `<option value="${m.id}">${m.icon} ${m.name}</option>`; }); }
+    function save_agent(e) {
+      e.preventDefault();
+      const data = { name: document.getElementById('ag_name_i').value, icon: document.getElementById('ag_icon_i').value, cat: document.getElementById('ag_cat_i').value, desc: document.getElementById('ag_desc_i').value, model: document.getElementById('ag_model_i').value };
+      if (edit_agent_id) { const a = agents.find(x => x.id === edit_agent_id); Object.assign(a, data); }
+      else { agents.push({ id: 'a_' + gid(), ...data, status: 'stopped', prompt: '', prompt_history: [], kb: [], corpus: [], train_logs: [], answer_logs: [], style: { formality: 5, creativity: 5, professionalism: 5, detail: 5 } }); }
+      close_m('agent_modal'); render_all();
+    }
+    function del_agent(id, e) { e.stopPropagation(); if (!confirm('确定删除？')) return; agents = agents.filter(a => a.id !== id); if (cur_agent === id) { cur_agent = null; document.getElementById('main_title').textContent = '🤖 选择一个智能体'; } render_all(); }
+
+    // ================================================================
+    // 模型 CRUD
+    // ================================================================
+    function open_model_modal() { edit_model_id = null; document.getElementById('model_modal_title').textContent = '添加模型';['md_name_i', 'md_icon_i', 'md_key_i', 'md_endpoint_i', 'md_model_id_i', 'md_addr_i', 'md_port_i'].forEach(id => { const el = document.getElementById(id); if (el) el.value = id === 'md_icon_i' ? '🤖' : ''; }); document.getElementById('md_type_i').value = 'cloud'; toggle_model_fields(); open_m('model_modal'); }
+    function edit_model(id) {
+      edit_model_id = id; const m = models.find(x => x.id === id); document.getElementById('model_modal_title').textContent = '编辑模型'; document.getElementById('md_type_i').value = m.type; document.getElementById('md_name_i').value = m.name; document.getElementById('md_icon_i').value = m.icon;
+      if (m.type === 'cloud') { document.getElementById('md_key_i').value = m.key || ''; document.getElementById('md_endpoint_i').value = m.endpoint || ''; document.getElementById('md_model_id_i').value = m.model_id || ''; }
+      else { document.getElementById('md_addr_i').value = m.addr || ''; document.getElementById('md_port_i').value = m.port || ''; }
+      toggle_model_fields(); open_m('model_modal');
+    }
+    function toggle_model_fields() { const t = document.getElementById('md_type_i').value; document.getElementById('cloud_fields').style.display = t === 'cloud' ? 'block' : 'none'; document.getElementById('local_fields').style.display = t === 'local' ? 'block' : 'none'; }
+    function save_model(e) {
+      e.preventDefault();
+      const type = document.getElementById('md_type_i').value;
+      const data = { name: document.getElementById('md_name_i').value, icon: document.getElementById('md_icon_i').value, type };
+      if (type === 'cloud') { data.key = document.getElementById('md_key_i').value; data.endpoint = document.getElementById('md_endpoint_i').value; data.model_id = document.getElementById('md_model_id_i').value; }
+      else { data.addr = document.getElementById('md_addr_i').value; data.port = document.getElementById('md_port_i').value; }
+      if (edit_model_id) { const m = models.find(x => x.id === edit_model_id); Object.assign(m, data); }
+      else { models.push({ id: 'm_' + gid(), ...data, status: 'offline' }); }
+      close_m('model_modal'); render_models();
+    }
+
+    // ================================================================
+    // 聊天功能
+    // ================================================================
+    function toggle_chat() {
+      const p = document.getElementById('chat_panel');
+      p.classList.toggle('show');
+      if (p.classList.contains('show') && cur_agent) {
+        const a = agents.find(x => x.id === cur_agent);
+        document.getElementById('chat_agent_name').textContent = `💬 ${a.icon} ${a.name}`;
+        if (!chat_messages.length) chat_messages = [{ role: 'bot', text: `你好！我是${a.name}，有什么可以帮你的？` }];
+        render_chat();
+      }
+    }
+    function render_chat() {
+      const c = document.getElementById('chat_msgs');
+      c.innerHTML = chat_messages.map(m => `
+        <div class="msg ${m.role}">
+            <div class="msg-avatar">${m.role === 'bot' ? '🤖' : '👤'}</div>
+            <div class="msg-bubble">${m.text}</div>
+        </div>`).join('');
+      c.scrollTop = c.scrollHeight;
+    }
+    function on_chat_key(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send_msg(); } }
+    function send_msg() {
+      const input = document.getElementById('chat_input');
+      const text = input.value.trim(); if (!text) return;
+      chat_messages.push({ role: 'user', text }); input.value = ''; render_chat();
+      // 模拟回复
+      setTimeout(() => {
+        const a = cur_agent ? agents.find(x => x.id === cur_agent) : null;
+        // 先查语料
+        let reply = '';
+        if (a && a.corpus) { const found = a.corpus.find(c => text.includes(c.q) || c.q.includes(text)); if (found) reply = found.a; }
+        if (!reply) { const replies = ['好的，我来帮您处理。', '收到，让我分析一下。', '这个问题我了解，以下是我的建议：', '已收到您的请求，正在处理中...']; reply = replies[Math.floor(Math.random() * replies.length)]; }
+        chat_messages.push({ role: 'bot', text: reply });
+        if (a) { if (!a.answer_logs) a.answer_logs = []; a.answer_logs.unshift({ q: text, a: reply, time: new Date().toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) }); }
+        render_chat();
+      }, 800 + Math.random() * 1000);
+    }
+
+    // ================================================================
+    // 语音功能（微信式）
+    // ================================================================
+    function toggle_chat_mode() {
+      chat_mode = chat_mode === 'text' ? 'voice' : 'text';
+      document.getElementById('chat_mode_btn').textContent = chat_mode === 'text' ? '🎤' : '⌨️';
+      document.getElementById('text_input_wrap').style.display = chat_mode === 'text' ? 'flex' : 'none';
+      document.getElementById('voice_area').classList.toggle('show', chat_mode === 'voice');
+      // 初始化波形
+      if (chat_mode === 'voice') {
+        const w = document.getElementById('voice_wave');
+        w.innerHTML = ''; for (let i = 0; i < 20; i++) { const b = document.createElement('div'); b.className = 'vbar'; b.style.height = '4px'; w.appendChild(b); }
+      }
+    }
+    function start_record(e) {
+      e.preventDefault();
+      is_recording = true;
+      rec_start_y = e.clientY || e.touches?.[0]?.clientY || 0;
+      rec_seconds = 0;
+      document.getElementById('voice_rec_btn').classList.add('recording');
+      document.getElementById('voice_rec_btn').textContent = '松开发送';
+      document.getElementById('voice_cancel').style.display = 'block';
+      document.getElementById('voice_timer').textContent = '0:00';
+      rec_timer = setInterval(() => {
+        rec_seconds++;
+        const m = Math.floor(rec_seconds / 60); const s = rec_seconds % 60;
+        document.getElementById('voice_timer').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+        // 波形动画
+        document.querySelectorAll('#voice_wave .vbar').forEach(b => { b.style.height = Math.floor(Math.random() * 16 + 4) + 'px'; });
+      }, 1000);
+    }
+    function stop_record(e) {
+      e.preventDefault();
+      if (!is_recording) return;
+      clearInterval(rec_timer);
+      const btn = document.getElementById('voice_rec_btn');
+      btn.classList.remove('recording'); btn.textContent = '按住说话';
+      document.getElementById('voice_cancel').style.display = 'none';
+      document.querySelectorAll('#voice_wave .vbar').forEach(b => { b.style.height = '4px'; });
+      const cur_y = e.clientY || e.changedTouches?.[0]?.clientY || 0;
+      const cancelled = rec_start_y - cur_y > 80;
+      is_recording = false;
+      if (cancelled) { document.getElementById('voice_timer').textContent = '已取消'; return; }
+      if (rec_seconds < 1) { document.getElementById('voice_timer').textContent = '录音太短'; return; }
+      // 模拟发送语音消息
+      chat_messages.push({ role: 'user', text: `🎤 语音消息 (${rec_seconds}秒)` });
+      render_chat();
+      setTimeout(() => {
+        chat_messages.push({ role: 'bot', text: '收到您的语音消息，已识别并处理。' });
+        render_chat();
+      }, 1000);
+    }
+    function check_cancel(e) {
+      if (!is_recording) return;
+      const cur_y = e.clientY || e.touches?.[0]?.clientY || 0;
+      const cancel_el = document.getElementById('voice_cancel');
+      if (rec_start_y - cur_y > 80) { cancel_el.textContent = '松开取消发送'; cancel_el.style.color = '#ef4444'; }
+      else { cancel_el.textContent = '↑ 上滑取消'; cancel_el.style.color = '#ef4444'; }
+    }
+
+    // ================================================================
+    // 导入导出
+    // ================================================================
+    function export_data() {
+      const data = { categories, agents, models, knowledge_bases, version: '2.0', time: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `agents_${Date.now()}.json`; a.click();
+    }
+    function import_data(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = function (ev) { try { const d = JSON.parse(ev.target.result); if (!confirm('导入将覆盖数据，确定？')) return; if (d.categories) categories = d.categories; if (d.agents) agents = d.agents; if (d.models) models = d.models; if (d.knowledge_bases) knowledge_bases = d.knowledge_bases; cur_agent = null; render_all(); alert('导入成功！'); } catch (err) { alert('导入失败'); } };
+      r.readAsText(f); e.target.value = '';
+    }
+
+    // ================================================================
+    // 全局渲染
+    // ================================================================
+    function render_all() { render_cats(); render_agents(); render_tab(); }
+    window.onload = function () { render_all(); };
+  </script>
+</body>
+
+</html>
